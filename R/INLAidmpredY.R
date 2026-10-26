@@ -86,6 +86,17 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
       
     }
   }
+  }else{
+    if(any(unlist(lapply(scale.X,FUN=is.logical))==T)){
+    tcenter<-min(t0)
+    dataCenter<-data.frame(ID=idsubjects,time=tcenter)
+    colnames(dataCenter)<-c(id,timeVar)
+    if(length(terms_labels)>0){
+      dataCenter<-merge(x=dataCenter,y=dataAdjust,by=id,all.x=T)
+      
+    }
+    }
+    
   }
   # should center by median or mean ? 
   
@@ -130,7 +141,14 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+              PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
+            }
+          }else{
           PredYx$Y<-scale.X[[indice]](PredYx$Y)
+          }
         }
         colnames(PredYx)[dim(PredYx)[2]]<-"Sample_1"
         res<-rbind(res,PredYx)
@@ -147,7 +165,16 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            
+            if(scale.X[[indice]]==T){
+              dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+              slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
+            }
+            
+          }else{
           slopePredYx$dY<-scale.X[[indice]](slopePredYx$dY)
+          }
         }
         colnames(slopePredYx)[dim(slopePredYx)[2]]<-"Sample_1"
         res<-rbind(res,slopePredYx)
@@ -165,7 +192,18 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
          }))
        }
        }else{
+         if(is.logical(scale.X[[indice]])){
+           
+           if(scale.X[[indice]]==T){
+             REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+             REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
+               (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
+             }))
+           }
+           
+         }else{
          REY<-scale.X[[indice]](REY)
+         }
        }
        namesREY<-unlist(lapply(1:dim(REY)[2],FUN=function(x){
          rep(paste0("RE_",colnames(REY)[x],"_",Outcome),dim(REY)[1])
@@ -208,7 +246,16 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
             PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
           }
           }else{
+            if(is.logical(scale.X[[indice]])){
+              
+              if(scale.X[[indice]]==T){
+                Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+                PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
+              }
+              
+            }else{
             PredYx$Y<-scale.X[[indice]](PredYx$Y)
+            }
           }
           colnames(PredYx)[dim(PredYx)[2]]<-"Sample_1"
           res<-rbind(res,PredYx)
@@ -226,7 +273,14 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+              slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
+            }
+          }else{
           slopePredYx$dY<-scale.X[[indice]](slopePredYx$dY)
+          }
         }
         colnames(slopePredYx)[dim(slopePredYx)[2]]<-"Sample_1"
         res<-rbind(res,slopePredYx)
@@ -244,7 +298,16 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           }))
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+              REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
+                (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
+              }))
+            }
+          }else{
           REY<-scale.X[[indice]](REY)
+          }
         }
         namesREY<-unlist(lapply(1:dim(REY)[2],FUN=function(x){
           rep(paste0("RE_",colnames(REY)[x],"_",Outcome),dim(REY)[1])

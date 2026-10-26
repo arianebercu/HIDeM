@@ -278,33 +278,35 @@ DYNidm <- function(formula01,
            call. = FALSE)
     }
     
-    
-    ## ---- scale.Y: TRUE or a list of functions ----
+    ## ---- scale.Y: TRUE/FALSE, or a list whose elements are functions or TRUE/FALSE ----
     if (is.logical(scale.Y)) {
       if (length(scale.Y) != 1L || is.na(scale.Y)) {
-        stop("'scale.Y' must be TRUE/FALSE or a list of functions (one per longitudinal marker).",
+        stop("'scale.Y' must be TRUE/FALSE or a list (one element per longitudinal marker) of functions or TRUE/FALSE.",
              call. = FALSE)
       }
     } else if (is.list(scale.Y)) {
       
-      if (length(scale.Y) != length(modelY$formLong)) {
+      n.markers <- length(modelY$formLong)
+      if (length(scale.Y) != n.markers) {
         stop(sprintf(
           "'scale.Y' must have length equal to the number of longitudinal markers (%d), but has length %d.",
-          length(modelY$formLong), length(scale.Y)), call. = FALSE)
+          n.markers, length(scale.Y)), call. = FALSE)
       }
       
-      is.fun <- vapply(scale.Y, is.function, logical(1))
-      if (!all(is.fun)) {
-        stop(sprintf("'scale.Y' element(s) %s %s not a function.",
-                     paste(which(!is.fun), collapse = ", "),
-                     if (sum(!is.fun) > 1) "are" else "is"),
+      ## each element: a function, or a single non-NA logical
+      is.fun  <- vapply(scale.Y, is.function, logical(1))
+      is.bool <- vapply(scale.Y, function(z) is.logical(z) && length(z) == 1L && !is.na(z),
+                        logical(1))
+      bad <- which(!(is.fun | is.bool))
+      if (length(bad) > 0L) {
+        stop(sprintf("'scale.Y' element(s) %s must be a function or a single TRUE/FALSE.",
+                     paste(bad, collapse = ", ")),
              call. = FALSE)
       }
       
-      ## each function must accept one numeric vector and return a numeric
-      ## vector of the same length, without NA/NaN on valid input
+      ## test only the functions on a numeric vector
       test.y <- c(1, 2, 3, 4, 5)
-      for (k in seq_along(scale.Y)) {
+      for (k in which(is.fun)) {
         out <- tryCatch(scale.Y[[k]](test.y), error = function(e) e)
         if (inherits(out, "error")) {
           stop(sprintf("'scale.Y[[%d]]' failed when applied to a numeric vector: %s",
@@ -320,9 +322,9 @@ DYNidm <- function(formula01,
         }
       }
     } else {
-      stop("'scale.Y' must be TRUE/FALSE or a list of functions.", call. = FALSE)
+      stop("'scale.Y' must be TRUE/FALSE or a list of functions or TRUE/FALSE.",
+           call. = FALSE)
     }
-    
  
     ############################################################################
     ############################### get database defined by formulas ###########

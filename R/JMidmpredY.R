@@ -54,6 +54,12 @@ JMidmpredY<-function(timeVar,
     dataCenter<-data.frame(ID=idsubjects,time=tcenter)
     colnames(dataCenter)<-c(id,timeVar)
   }
+  }else{
+    if(any(unlist(lapply(scale.X,FUN=is.logical))==T)){
+      tcenter<-min(t0)
+      dataCenter<-data.frame(ID=idsubjects,time=tcenter)
+      colnames(dataCenter)<-c(id,timeVar)
+    }
   }
 
   
@@ -91,12 +97,28 @@ JMidmpredY<-function(timeVar,
         dZ0<-matrix(0,ncol=ncol(dZ),nrow=nrow(dZ))
       }
       }else{
-        
+        if(is.logical(scale.X[[indice]])){
+          if(scale.X[[indice]]==T){
+            X0<-model.matrix(reformulate(attr(terms(terms_FE), "term.labels")),data=dataCenter)
+            X0<-do.call(rbind,rep(list(X0,X0),NtimePoints/2))
+            Z0 <- model.matrix(reformulate(attr(terms(terms_RE), "term.labels")),data=dataCenter)
+            Z0<-do.call(rbind,rep(list(Z0,Z0),NtimePoints/2))
+            dX0 <- make_dX(formula(formLong[[indice]]$call$fixed), X=X0, timevar = timeVar,data=dataCenter)
+            dZ0 <- make_dX(reformulate(deparse(bars[[1]][[2]])), X=Z0, timevar = timeVar,data=dataCenter)
+            
+          }else{
+            X0<-matrix(0,ncol=ncol(X),nrow=nrow(X))
+            dX0<-matrix(0,ncol=ncol(dX),nrow=nrow(dX))
+            Z0<-matrix(0,ncol=ncol(Z),nrow=nrow(Z))
+            dZ0<-matrix(0,ncol=ncol(dZ),nrow=nrow(dZ))
+          }
+        }else{
         X0<-matrix(0,ncol=ncol(X),nrow=nrow(X))
         dX0<-matrix(0,ncol=ncol(dX),nrow=nrow(dX))
         Z0<-matrix(0,ncol=ncol(Z),nrow=nrow(Z))
         dZ0<-matrix(0,ncol=ncol(dZ),nrow=nrow(dZ))
         
+        }
       }
       
       betas<-do.call(rbind,JMmodel$mcmc$betas1)
@@ -170,9 +192,17 @@ JMidmpredY<-function(timeVar,
         slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
       }
       }else{
+        if(is.logical(scale.X[[indice]])){
+          if(scale.X[[indice]]==T){
+            PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
+            slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+          }
+          
+        }else{
         PredYx<-scale.X[[indice]](PredYx)
         slopePredYx<-scale.X[[indice]](slopePredYx)
         Random<-scale.X[[indice]](Random)
+        }
       }
       
       REPredYx<-Random
@@ -238,8 +268,15 @@ JMidmpredY<-function(timeVar,
           slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
+              slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+            }
+          }else{
           PredYx<-scale.X[[indice]](PredYx)
           slopePredYx<-scale.X[[indice]](slopePredYx)
+          }
         }
         
         Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -289,8 +326,15 @@ JMidmpredY<-function(timeVar,
           PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0) 
+            }
+            
+          }else{
           PredYx<-scale.X[[indice]](PredYx)
           Random<-scale.X[[indice]](Random)
+          }
         }
         REPredYx<-Random
         
@@ -342,7 +386,14 @@ JMidmpredY<-function(timeVar,
           PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
        }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
+            }
+            
+          }else{
           PredYx<-scale.X[[indice]](PredYx)
+          }
         }
         
         Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -390,8 +441,14 @@ JMidmpredY<-function(timeVar,
           slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+            }
+          }else{
           slopePredYx<-scale.X[[indice]](slopePredYx)
           Random<-scale.X[[indice]](Random)
+          }
         }
         REPredYx<-Random
         
@@ -436,7 +493,14 @@ JMidmpredY<-function(timeVar,
          slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+            }
+            
+          }else{
           slopePredYx<-scale.X[[indice]](slopePredYx)
+          }
         }
         slopeOutcome<-paste0("slope_",as.character(formula(formLong[[indice]])[[2]]))
         slopePredYx<-cbind(newdataLongi,Outcome=slopeOutcome,slopePredYx)
@@ -467,7 +531,9 @@ JMidmpredY<-function(timeVar,
         colnames(Random)<-paste0("RE_",nameRandom,"_",as.character(formula(formLong[[indice]])[[2]]))
         
         if(length(scale.X)>1){
+          if(!is.logical(scale.X[[indice]])){
           Random<-scale.X[[indice]](Random)
+          }
         }
         REPredYx<-Random
         REOutcome<-rep(colnames(Random), each = nrow(Random))
@@ -517,9 +583,17 @@ JMidmpredY<-function(timeVar,
           slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
         }
         }else{
+          if(is.logical(scale.X[[indice]])){
+            if(scale.X[[indice]]==T){
+              PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+              slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+            }
+            
+          }else{
           PredYmean<-scale.X[[indice]](PredYmean)
           slopePredYmean<-scale.X[[indice]](slopePredYmean)
           Random<-scale.X[[indice]](Random)
+          }
         }
         REPredYx<- Random
         
@@ -571,8 +645,16 @@ JMidmpredY<-function(timeVar,
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
           }
           }else{
+            if(is.logical(scale.X[[indice]])){
+              if(scale.X[[indice]]==T){
+                PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+                slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+              }
+              
+            }else{
             PredYmean<-scale.X[[indice]](PredYmean)
             slopePredYmean<-scale.X[[indice]](slopePredYmean)
+            }
           }
           
           
@@ -618,8 +700,15 @@ JMidmpredY<-function(timeVar,
             PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
           }
           }else{
+            if(is.logical(scale.X[[indice]])){
+              if(scale.X[[indice]]==T){
+                PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+              }
+              
+            }else{
             PredYmean<-scale.X[[indice]](PredYmean)
             Random<-scale.X[[indice]](Random)
+            }
           }
           REPredYx<- Random
           
@@ -661,7 +750,14 @@ JMidmpredY<-function(timeVar,
             PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
           }
           }else{
+            if(is.logical(scale.X[[indice]])){
+              if(scale.X[[indice]]==T){
+                PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+              }
+              
+            }else{
             PredYmean<-scale.X[[indice]](PredYmean)
+            }
           }
           
           Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -701,8 +797,15 @@ JMidmpredY<-function(timeVar,
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
           }
           }else{
+            if(is.logical(scale.X[[indice]])){
+              if(scale.X[[indice]]==T){
+                slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+              }
+              
+            }else{
             slopePredYmean<-scale.X[[indice]](slopePredYmean)
             Random<-scale.X[[indice]](Random)
+            }
           }
           REPredYx<- Random
           
@@ -740,8 +843,15 @@ JMidmpredY<-function(timeVar,
           if(scale.X==T){
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
           }
-          }else{            
+          }else{    
+            if(is.logical(scale.X[[indice]])){
+              if(scale.X[[indice]]==T){
+                slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+              }
+              
+            }else{
             slopePredYmean<-scale.X[[indice]](slopePredYmean)
+            }
           }
         
           
@@ -766,7 +876,9 @@ JMidmpredY<-function(timeVar,
           colnames(Random)<-paste0("RE_",nameRandom,"_",as.character(formula(formLong[[indice]])[[2]]))
           
           if(length(scale.X)>1){
-            Random<-scale.X[[indice]](Random)
+            if(!is.logical(scale.X[[indice]])){
+              Random<-scale.X[[indice]](Random)
+            }
           }
           REPredYx<- Random
           REOutcome<-rep(colnames(Random), each = nrow(Random))
