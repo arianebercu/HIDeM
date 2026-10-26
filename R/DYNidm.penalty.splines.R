@@ -85,6 +85,7 @@ DYNidm.penalty.splines<-function(b,fix0,size_V,size_spline,
   alphagrid<-merge(alphagrid12,alphagrid,by=c("lambda12"))
   alpha<-alphagrid[,c("alpha01","alpha02","alpha12")]
   
+
   if(is.null(penalty.weights)){
     penalty.weights<-matrix(1,ncol=nlambda,nrow=nvat01+nvat02+nvat12+p01+p02+p12)
   }else{
@@ -129,84 +130,59 @@ DYNidm.penalty.splines<-function(b,fix0,size_V,size_spline,
   
   outputall<-list()
   length(outputall)<-Nsample
-  
+
+
   if(nlambda>1){
-  for(idsample in 1:Nsample){
     
     if(modelY$method=="INLA"){
       # so far cannot do nproc > 1 as not enough memory
-      dataY<-INLAidmpredY(timeVar=timeVar,
-                          truncated=troncature,
-                          formLong=formLong,
-                          dataSurv=dataSurv,
-                          dataLongi=dataLongi,
-                          id=id,
-                          t0=t0,t1=t1,t2=t2,t3=t3,
-                          assoc=assoc,
-                          ctime=ctime,
-                          modelY=modelY,
-                          seed=seed+idsample,
-                          BLUP=BLUP,
-                          scale.X=scale.X)
+      dataY<-SamplingINLAidmpredY(timeVar=timeVar,
+                                  truncated=troncature,
+                                  formLong=formLong,
+                                  dataSurv=dataSurv,
+                                  dataLongi=dataLongi,
+                                  id=id,
+                                  t0=t0,t1=t1,t2=t2,t3=t3,
+                                  assoc=assoc,
+                                  ctime=ctime,
+                                  modelY=modelY,
+                                  seed=seed,
+                                  BLUP=BLUP,
+                                  scale.X=scale.X,
+                                  Nsample=Nsample,
+                                  outcome01=outcome01,
+                                  outcome02=outcome02,
+                                  outcome12=outcome12,
+                                  NtimePoints=NtimePoints,
+                                  N=N)
     }else{
       
-      dataY<-JMidmpredY(timeVar=timeVar,
-                        truncated=troncature,
-                        formLong=formLong,
-                        dataSurv=dataSurv,
-                        dataLongi=dataLongi,
-                        id=id,
-                        t0=t0,t1=t1,t2=t2,t3=t3,
-                        ctime=ctime,
-                        assoc=assoc,
-                        modelY=modelY,
-                        seed=seed+idsample,
-                        BLUP=BLUP,
-                        scale.X=scale.X)
+      dataY<-SamplingJMidmpredY(timeVar=timeVar,
+                                truncated=troncature,
+                                formLong=formLong,
+                                dataSurv=dataSurv,
+                                dataLongi=dataLongi,
+                                id=id,
+                                t0=t0,t1=t1,t2=t2,t3=t3,
+                                ctime=ctime,
+                                assoc=assoc,
+                                modelY=modelY,
+                                seed=seed,
+                                BLUP=BLUP,
+                                scale.X=scale.X,
+                                Nsample=Nsample,
+                                outcome01=outcome01,
+                                outcome02=outcome02,
+                                outcome12=outcome12,
+                                NtimePoints=NtimePoints,
+                                N=N)
     }
-  
-    for( m in unique(c(outcome01,outcome02,outcome12))){
-      subdata<-dataY[dataY$Outcome==m,]
-      x<-table(subdata[,colnames(subdata)%in%id])
-      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
-      
-    }
+    rm(modelY); gc()  
     
-    dataY$Outcome<-as.character(dataY$Outcome)
-    # attention if NtimePoints equidistant with INLA then NtimePoints takes 
-    # need ID to be numeric -- then 
-    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
-    # to keep tracks of time order for each individual 
-    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
-
-    
-    if(length(outcome01)>=1){
-      y01k<-dataY[dataY$Outcome%in%outcome01,]
-      # order  by individual and timeline 
-      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
-      
-      
-    }else{
-      y01k<-rep(0,N*NtimePoints)
-    }
-    
-    if(length(outcome02)>=1){
-      y02k<-dataY[dataY$Outcome%in%outcome02,]
-      # order  by individual and timeline 
-      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
-      
-    }else{
-      y02k<-rep(0,N*NtimePoints)
-    }
-    
-    if(length(outcome12)>=1){
-      y12k<-dataY[dataY$Outcome%in%outcome12,]
-      # order  by individual and timeline 
-      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
-      
-    }else{
-      y12k<-rep(0,N*NtimePoints)
-    }
+  for(idsample in 1:Nsample){
+    y01k<-dataY[[idsample]]$y01k
+    y02k<-dataY[[idsample]]$y02k
+    y12k<-dataY[[idsample]]$y12k
     
   if(nproc >1){
     

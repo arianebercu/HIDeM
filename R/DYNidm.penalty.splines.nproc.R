@@ -75,6 +75,7 @@ if(partialH==F){
                                     beta<-beta.start
                                     s<-s.start
                                     
+                                    
                                     converged<-F
                                     ite<-0
                                     # if beta not change do not need to recalculate weights 
@@ -85,7 +86,6 @@ if(partialH==F){
                                     eval.cv.loglik<-rep(NA,maxiter+1)
                                     eval.loglik<-rep(NA,maxiter+1)
                                     eval.validity<-rep(NA,maxiter+1)
-                                    
                                     
                                     
                                     
@@ -818,18 +818,14 @@ if(partialH==F){
   outputNsample<-foreach::foreach(id.lambda=1:nlambda,
                                   .combine = combine_lambda_mla,
                                   .errorhandling = "remove")%dopar%{
-                                    
+                                   
                                     # computation pbr 
                                     
                                     pbr_compu<-0
                                     
-                                    if(idsample==1){
-                                      beta<-beta.start
-                                      s<-s.start
-                                    }else{
-                                      s<-outputNsample[[1]]$b[1:size_spline,id.lambda]
-                                      beta<-outputNsample[[1]]$b[(size_spline+1):size_V,id.lambda]
-                                    }
+                                    beta<-beta.start
+                                    s<-s.start
+                                    
                                     
                                     converged<-F
                                     ite<-0
@@ -2337,6 +2333,7 @@ parallel::stopCluster(clustpar)
     }else{
       for(id.lambda in 1:nlambda){
         
+   
         if(id.lambda>1){
           
           #ids <- which(!vapply(outputNsample, is.null, logical(1)))
@@ -2357,14 +2354,10 @@ parallel::stopCluster(clustpar)
                                         
                                         pbr_compu<-0
                                         
-                                        if(idsample==1){
+                                        
                                           beta<-beta.start
                                           s<-s.start
-                                        }else{
-                                          s<-outputNsample[[1]]$b[1:size_spline,id.lambda]
-                                          beta<-outputNsample[[1]]$b[(size_spline+1):size_V,id.lambda]
-                                        }
-                                        
+                                       
                                         converged<-F
                                         ite<-0
                                         # if beta not change do not need to recalculate weights 

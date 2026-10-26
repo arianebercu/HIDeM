@@ -2101,7 +2101,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                               
                                               p02.threshold<-rep(alpha[id.lambda,2]*lambda[id.lambda,2]*lambda[id.lambda,2]/2,length(b02))
                                               idbeta<-which(abs(b02)<=alpha[id.lambda,2]*lambda[id.lambda,2])
-                                              p02.threshold[idbeta]<-lambda[id.lambda,2]*abs(b02[idbeta])-((b02[idbeta]*b02[idbeta])/2*alpha[id.lambda,2])])
+                                              p02.threshold[idbeta]<-lambda[id.lambda,2]*abs(b02[idbeta])-((b02[idbeta]*b02[idbeta])/2*alpha[id.lambda,2])
                                               
                                               p12.threshold<-rep(alpha[id.lambda,3]*lambda[id.lambda,3]*lambda[id.lambda,3]/2,length(b12))
                                               idbeta<-which(abs(b12)<=alpha[id.lambda,3]*lambda[id.lambda,3])

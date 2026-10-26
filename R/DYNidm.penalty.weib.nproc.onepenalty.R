@@ -980,7 +980,7 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                                                                      penalty.weights=penalty.weights[,id.lambda])
                                                                           }
                                                                           
-                                                                          if(any(is.na(output$V))|any(output$V==Inf) |any(output$V==-Inf)|any(is.na(output$fu))|any(output$fu==Inf) |any(output$fu==-Inf)){
+                                                                          if(any(is.na(output))|any(output==Inf) |any(output==-Inf)){
                                                                             warning("Computational error for calculation of the hessian : division by 0 or Infinite value")
                                                                             if(ite==0){
                                                                               

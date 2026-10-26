@@ -78,7 +78,7 @@
 #' and third 'na.fail' if that is unset. The 'factory-fresh' default
 #' is na.omit. Another possible value is NULL.
 #' @param scale.X TRUE (default), if you want to center and reduce your time fixed explanatory variables. 
-#' @param scale.Y TRUE (default), if you want to center and reduce your time dependent explanatory variables. Otherwise give a list, where for each element we have (m,s) such that : scale.Y[[k]]=(m,sd) gives (Y_k-m)/sd
+#' @param scale.Y TRUE (default), if you want to center and reduce your time dependent explanatory variables. Otherwise give a list, where for each element is a function to apply to y example : f(y)=(y-mean(y))/sd(y) or f(y)=log(y) or f(y)=y^2. The list must be of length the number of longitudinal markers.
 #' @param posfix The index of parameters that we want to fix, by default no parameters are fixed.
 #' @param timedep12 TRUE if time dependent on 1 --> 2 otherwise FALSE (default).
 #' @param semiMarkov TRUE if semi Markov on 1 --> 2 otherwise FALSE (default)
@@ -271,6 +271,58 @@ DYNidm <- function(formula01,
     if(sum(is.na(dataLongi))>0)stop("Need a longitudinal data frame with no missing data.")
     
     if(!inherits(dataLongi,"data.frame"))stop("Argument 'dataLongi' must be a data.frame")}
+    
+    ## ---- scale.X: single TRUE/FALSE ----
+    if (!is.logical(scale.X) || length(scale.X) != 1L || is.na(scale.X)) {
+      stop("'scale.X' must be a single logical value (TRUE or FALSE).",
+           call. = FALSE)
+    }
+    
+    
+    ## ---- scale.Y: TRUE or a list of functions ----
+    if (is.logical(scale.Y)) {
+      if (length(scale.Y) != 1L || is.na(scale.Y)) {
+        stop("'scale.Y' must be TRUE/FALSE or a list of functions (one per longitudinal marker).",
+             call. = FALSE)
+      }
+    } else if (is.list(scale.Y)) {
+      
+      if (length(scale.Y) != length(modelY$formLong)) {
+        stop(sprintf(
+          "'scale.Y' must have length equal to the number of longitudinal markers (%d), but has length %d.",
+          length(modelY$formLong), length(scale.Y)), call. = FALSE)
+      }
+      
+      is.fun <- vapply(scale.Y, is.function, logical(1))
+      if (!all(is.fun)) {
+        stop(sprintf("'scale.Y' element(s) %s %s not a function.",
+                     paste(which(!is.fun), collapse = ", "),
+                     if (sum(!is.fun) > 1) "are" else "is"),
+             call. = FALSE)
+      }
+      
+      ## each function must accept one numeric vector and return a numeric
+      ## vector of the same length, without NA/NaN on valid input
+      test.y <- c(1, 2, 3, 4, 5)
+      for (k in seq_along(scale.Y)) {
+        out <- tryCatch(scale.Y[[k]](test.y), error = function(e) e)
+        if (inherits(out, "error")) {
+          stop(sprintf("'scale.Y[[%d]]' failed when applied to a numeric vector: %s",
+                       k, conditionMessage(out)), call. = FALSE)
+        }
+        if (!is.numeric(out) || length(out) != length(test.y)) {
+          stop(sprintf("'scale.Y[[%d]]' must return a numeric vector of the same length as its input.",
+                       k), call. = FALSE)
+        }
+        if (anyNA(out)) {
+          warning(sprintf("'scale.Y[[%d]]' returned NA/NaN on test values.", k),
+                  call. = FALSE)
+        }
+      }
+    } else {
+      stop("'scale.Y' must be TRUE/FALSE or a list of functions.", call. = FALSE)
+    }
+    
  
     ############################################################################
     ############################### get database defined by formulas ###########
@@ -1063,6 +1115,11 @@ DYNidm <- function(formula01,
 ######################### if only RE we go back to classic analysis ############
         if(verifRE==length(assoc)){
           
+          if (!is.logical(scale.Y) || length(scale.Y) != 1L || is.na(scale.Y)) {
+            stop("'scale.Y' must be a single logical value (TRUE or FALSE).",
+                 call. = FALSE)
+          }
+          
           out<-DYNidmRE.splines(b=b,
                               clustertype=clustertype,
                               partialH=partialH,
@@ -1185,6 +1242,13 @@ DYNidm <- function(formula01,
         #save(ctime,file="testctime.RData")
         
         if(verifRE==length(assoc)){
+          
+          # if only RE we go back to classic analysis
+          if (!is.logical(scale.Y) || length(scale.Y) != 1L || is.na(scale.Y)) {
+            stop("'scale.Y' must be a single logical value (TRUE or FALSE).",
+                 call. = FALSE)
+          }
+          
           out <- DYNidmRE.weib(b=b,
                              fix0=fix0,
                              size_V=size_V,
@@ -1329,34 +1393,7 @@ DYNidm <- function(formula01,
       # }
 ############################ set value of penalty parameters ###################
       
-      if(penalty=="lasso"){alpha<-list(rep(1,nlambda01),
-                                       rep(1,nlambda02),rep(1,nlambda12))}
-      if(penalty=="ridge"){alpha<-list(rep(0,nlambda01),
-                                       rep(0,nlambda02),rep(0,nlambda12))}
-      if(!inherits(alpha,c("list"))){
-        stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
-      }
-      if(length(alpha)!=3){
-        stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
-      }
-      
-      if(length(alpha[[1]])!=nlambda01|length(alpha[[2]])!=nlambda02|length(alpha[[3]])!=nlambda12){
-        stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
-      }
-      
-      if(penalty=="mcp"){
-        if(any(unlist(alpha)<=1))stop("Each element of alpha need to be a numeric and superior to 1")
-        
-      }
-      
-      if(penalty=="scad"){
-        if(any(unlist(alpha)<=2))stop("Each element of alpha need to be a numeric and superior to 2")
-        
-      }
-      if(penalty%in%c("elasticnet")){
-        if(any(unlist(alpha)>1) | any(unlist(alpha) <0))stop("Each element of alpha need to be a numeric between 0 and 1")
-      }
-       pace.lambda<-ifelse(N<size_V,0.05,0.0001)
+     
           
 ################################################################################
 ########################## perform penalty algorithm ###########################
@@ -1400,6 +1437,36 @@ DYNidm <- function(formula01,
               lambda12<-lambda.max*((pace.lambda)^(c(1:nlambda12)/nlambda12))
             }
             }else{lambda12<-0.0001}
+            
+            
+            if(penalty=="lasso"){alpha<-list(rep(1,nlambda01),
+                                             rep(1,nlambda02),rep(1,nlambda12))}
+            if(penalty=="ridge"){alpha<-list(rep(0,nlambda01),
+                                             rep(0,nlambda02),rep(0,nlambda12))}
+            if(!inherits(alpha,c("list"))){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            if(length(alpha)!=3){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            
+            if(length(alpha[[1]])!=nlambda01|length(alpha[[2]])!=nlambda02|length(alpha[[3]])!=nlambda12){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            
+            if(penalty=="mcp"){
+              if(any(unlist(alpha)<=1))stop("Each element of alpha need to be a numeric and superior to 1")
+              
+            }
+            
+            if(penalty=="scad"){
+              if(any(unlist(alpha)<=2))stop("Each element of alpha need to be a numeric and superior to 2")
+              
+            }
+            if(penalty%in%c("elasticnet")){
+              if(any(unlist(alpha)>1) | any(unlist(alpha) <0))stop("Each element of alpha need to be a numeric between 0 and 1")
+            }
+            pace.lambda<-ifelse(N<size_V,0.05,0.0001)
             
 ################################################################################
 ########################## perform penalty algorithm ###########################
@@ -1601,6 +1668,35 @@ DYNidm <- function(formula01,
             
             
             
+            if(penalty=="lasso"){alpha<-list(rep(1,nlambda01),
+                                             rep(1,nlambda02),rep(1,nlambda12))}
+            if(penalty=="ridge"){alpha<-list(rep(0,nlambda01),
+                                             rep(0,nlambda02),rep(0,nlambda12))}
+            if(!inherits(alpha,c("list"))){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            if(length(alpha)!=3){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            
+            if(length(alpha[[1]])!=nlambda01|length(alpha[[2]])!=nlambda02|length(alpha[[3]])!=nlambda12){
+              stop(paste0("Alpha needs to be list with 3 elements each of length :",nlambda01,",",nlambda02,",",nlambda12,"."))
+            }
+            
+            if(penalty=="mcp"){
+              if(any(unlist(alpha)<=1))stop("Each element of alpha need to be a numeric and superior to 1")
+              
+            }
+            
+            if(penalty=="scad"){
+              if(any(unlist(alpha)<=2))stop("Each element of alpha need to be a numeric and superior to 2")
+              
+            }
+            if(penalty%in%c("elasticnet")){
+              if(any(unlist(alpha)>1) | any(unlist(alpha) <0))stop("Each element of alpha need to be a numeric between 0 and 1")
+            }
+            pace.lambda<-ifelse(N<size_V,0.05,0.0001)
+            
             if(verifRE==length(assoc)){
               out <- DYNidmRE.penalty.weib(b=b,
                                fix0=fix0,
@@ -1738,7 +1834,7 @@ DYNidm <- function(formula01,
 
     }
     
-    
+    end.ptm<-proc.time()
     
     res<-list(DYNidm=out,
               call=call,
@@ -1762,7 +1858,8 @@ DYNidm <- function(formula01,
               linktimedepXnames02=linkYnames02,
               linktimedepXnames12=linkYnames12,
               posfix=posfix,
-              bfix=bstartfix)
+              bfix=bstartfix,
+              runtime=end.ptm-ptm)
   if(penalty=="none"){
     class(res)<-"DYNidm"
   }else{

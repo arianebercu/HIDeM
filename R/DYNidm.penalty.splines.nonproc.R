@@ -51,6 +51,7 @@ combine_lambda_mla<-function(x,newx){
 id.lambda<-NULL # for cran check 
 V0<-NA
 
+
 if(warmstart==F){
 
 if(partialH==F){
@@ -61,7 +62,7 @@ if(partialH==F){
                                     
                                     
                                     # computation pbr 
-                                    browser()
+                                   
                                     pbr_compu<-0
                                     
                                     beta<-beta.start
@@ -88,7 +89,7 @@ if(partialH==F){
                                       bfix<-b[fix0==1]
                                       b<-b[fix0==0]
                                       
-                                      browser()
+                                      #browser()
                                       output<-DYNderiva(
                                         h=1e-8,
                                         b=b,
@@ -418,7 +419,7 @@ if(partialH==F){
                                                          penalty=penalty,
                                                          penalty.weights=penalty.weights[,id.lambda])
                                       
-                                      browser()
+                                      #browser()
                                       res<-DYNres$fim
                                       betanew<-DYNres$bim[(size_spline+1):size_V]
                                       
@@ -566,7 +567,7 @@ if(partialH==F){
                                       bfix<-b[fix0.beta==1]
                                       b<-b[fix0.beta==0]
                                       # update modelPar
-                                      browser()
+                                      #browser()
                                       if(npmspline!=0){
                                         output.mla<- marqLevAlg::mla(b=b,
                                                                      fn=gaussDYNidmlLikelihood,
@@ -948,7 +949,7 @@ if(partialH==F){
                                                                                  penalty=penalty,penalty.weights=penalty.weights[,id.lambda])
                                           }
                                           
-                                          if(any(is.na(output$V))|any(output$V==Inf) |any(output$V==-Inf)|any(is.na(output$fu))|any(output$fu==Inf) |any(output$fu==-Inf)){
+                                          if(any(is.na(output))|any(output==Inf) |any(output==-Inf)){
                                             warning("Computational error for calculation of the hessian : division by 0 or Infinite value")
                                             if(ite==0){
                                               
@@ -1593,7 +1594,7 @@ if(partialH==F){
                                       
                                       
                                       # computation pbr 
-                                      browser()
+                                      #browser()
                                       pbr_compu<-0
                                       
                                       
@@ -2098,7 +2099,7 @@ if(partialH==F){
                                         bfix<-b[fix0.beta==1]
                                         b<-b[fix0.beta==0]
                                         # update modelPar
-                                        browser()
+                                        #browser()
                                         if(npmspline!=0){
                                           output.mla<- marqLevAlg::mla(b=b,
                                                                        fn=gaussDYNidmlLikelihood,
@@ -2364,6 +2365,7 @@ if(partialH==F){
                                     
   }else{
     
+   
     for(id.lambda in 1:nlambda){
     
     if(id.lambda>1){
@@ -2387,13 +2389,10 @@ if(partialH==F){
                                           
                                           pbr_compu<-0
                                           
-                                          if(idsample==1){
+                                         
                                             beta<-beta.start
                                             s<-s.start
-                                          }else{
-                                            s<-outputNsample[[1]]$b[1:size_spline,id.lambda]
-                                            beta<-outputNsample[[1]]$b[(size_spline+1):size_V,id.lambda]
-                                          }
+                                          
                                           
                                           converged<-F
                                           ite<-0
@@ -2408,6 +2407,7 @@ if(partialH==F){
                                           
                                           
                                           while(converged==F & ite<=maxiter){
+                                            
                                             
                                             b<-c(s,beta)
                                             bfix<-b[fix0==1]
@@ -2502,7 +2502,7 @@ if(partialH==F){
                                                                                    penalty=penalty,penalty.weights=penalty.weights[,id.lambda])
                                             }
                                             
-                                            if(any(is.na(output$V))|any(output$V==Inf) |any(output$V==-Inf)|any(is.na(output$fu))|any(output$fu==Inf) |any(output$fu==-Inf)){
+                                            if(any(is.na(output))|any(output==Inf) |any(output==-Inf)){
                                               warning("Computational error for calculation of the hessian : division by 0 or Infinite value")
                                               if(ite==0){
                                                 
@@ -3038,6 +3038,8 @@ if(partialH==F){
                                             
                                             
                                           }
+                                          
+                                        
                                           if(maxiter<=ite & converged==F){
                                             istop<-2
                                           }else{

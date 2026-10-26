@@ -48,10 +48,12 @@ JMidmpredY<-function(timeVar,
   Yall<-list()
   length(Yall)<-length(formLong)
   
+  if(length(scale.X)==1){
   if(scale.X==T){
     tcenter<-min(t0)
     dataCenter<-data.frame(ID=idsubjects,time=tcenter)
     colnames(dataCenter)<-c(id,timeVar)
+  }
   }
 
   
@@ -74,6 +76,7 @@ JMidmpredY<-function(timeVar,
       bars<-findbars(formLong[[indice]]$call$random)
       dZ <- make_dX(reformulate(deparse(bars[[1]][[2]])), X=Z, timevar = timeVar,data=newdataLongi)
    
+      if(length(scale.X)==1){
       if(scale.X==T){
       X0<-model.matrix(reformulate(attr(terms(terms_FE), "term.labels")),data=dataCenter)
       X0<-do.call(rbind,rep(list(X0,X0),NtimePoints/2))
@@ -86,6 +89,14 @@ JMidmpredY<-function(timeVar,
         dX0<-matrix(0,ncol=ncol(dX),nrow=nrow(dX))
         Z0<-matrix(0,ncol=ncol(Z),nrow=nrow(Z))
         dZ0<-matrix(0,ncol=ncol(dZ),nrow=nrow(dZ))
+      }
+      }else{
+        
+        X0<-matrix(0,ncol=ncol(X),nrow=nrow(X))
+        dX0<-matrix(0,ncol=ncol(dX),nrow=nrow(dX))
+        Z0<-matrix(0,ncol=ncol(Z),nrow=nrow(Z))
+        dZ0<-matrix(0,ncol=ncol(dZ),nrow=nrow(dZ))
+        
       }
       
       betas<-do.call(rbind,JMmodel$mcmc$betas1)
@@ -153,9 +164,15 @@ JMidmpredY<-function(timeVar,
       slopePredYx<-slopeFixed + slopeRandom_all
       slopePredYx0<-slopeFixed0 + slopeRandom_all0
       
+      if(length(scale.X)==1){
       if(scale.X==T){
         PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
         slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+      }
+      }else{
+        PredYx<-scale.X[[indice]](PredYx)
+        slopePredYx<-scale.X[[indice]](slopePredYx)
+        Random<-scale.X[[indice]](Random)
       }
       
       REPredYx<-Random
@@ -215,9 +232,14 @@ JMidmpredY<-function(timeVar,
         slopePredYx<-slopeFixed + slopeRandom_all
         slopePredYx0<-slopeFixed0 + slopeRandom_all0
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
           slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+        }
+        }else{
+          PredYx<-scale.X[[indice]](PredYx)
+          slopePredYx<-scale.X[[indice]](slopePredYx)
         }
         
         Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -262,9 +284,14 @@ JMidmpredY<-function(timeVar,
         PredYx <- Fixed + Random_all
         PredYx0<-Fixed0 + Random_all0
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
-          }
+        }
+        }else{
+          PredYx<-scale.X[[indice]](PredYx)
+          Random<-scale.X[[indice]](Random)
+        }
         REPredYx<-Random
         
         Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -310,9 +337,13 @@ JMidmpredY<-function(timeVar,
         PredYx <- Fixed + Random_all
         PredYx0<-Fixed0 + Random_all0
         
+        if(length(scale.X)==1){
        if(scale.X==T){
           PredYx<-(PredYx-mean(PredYx0))/sd(PredYx0)
-          }
+       }
+        }else{
+          PredYx<-scale.X[[indice]](PredYx)
+        }
         
         Outcome<-as.character(formula(formLong[[indice]])[[2]])
         
@@ -354,8 +385,13 @@ JMidmpredY<-function(timeVar,
         slopePredYx<-slopeFixed + slopeRandom_all
         slopePredYx0<-slopeFixed0 + slopeRandom_all0
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+        }
+        }else{
+          slopePredYx<-scale.X[[indice]](slopePredYx)
+          Random<-scale.X[[indice]](Random)
         }
         REPredYx<-Random
         
@@ -395,8 +431,12 @@ JMidmpredY<-function(timeVar,
         slopePredYx<-slopeFixed + slopeRandom_all
         slopePredYx0<-slopeFixed0 + slopeRandom_all0
         
+        if(length(scale.X)==1){
         if(scale.X==T){
          slopePredYx<-(slopePredYx-mean(slopePredYx0))/sd(slopePredYx0)
+        }
+        }else{
+          slopePredYx<-scale.X[[indice]](slopePredYx)
         }
         slopeOutcome<-paste0("slope_",as.character(formula(formLong[[indice]])[[2]]))
         slopePredYx<-cbind(newdataLongi,Outcome=slopeOutcome,slopePredYx)
@@ -426,6 +466,9 @@ JMidmpredY<-function(timeVar,
         if("(Intercept)"%in%nameRandom){nameRandom[which(nameRandom=="(Intercept)")]<-"Intercept"}
         colnames(Random)<-paste0("RE_",nameRandom,"_",as.character(formula(formLong[[indice]])[[2]]))
         
+        if(length(scale.X)>1){
+          Random<-scale.X[[indice]](Random)
+        }
         REPredYx<-Random
         REOutcome<-rep(colnames(Random), each = nrow(Random))
         REPredYx<-cbind(do.call(rbind, replicate(dim(Random)[2], newdataLongi, simplify = FALSE)),
@@ -468,9 +511,15 @@ JMidmpredY<-function(timeVar,
         PredYmean0<-X0%*%as.matrix(JMmodel$statistics$Mean$betas1) + Random_mean0
         slopePredYmean0<-dX0%*%as.matrix(JMmodel$statistics$Mean$betas1) + slopeRandom_mean0
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
           slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+        }
+        }else{
+          PredYmean<-scale.X[[indice]](PredYmean)
+          slopePredYmean<-scale.X[[indice]](slopePredYmean)
+          Random<-scale.X[[indice]](Random)
         }
         REPredYx<- Random
         
@@ -516,9 +565,14 @@ JMidmpredY<-function(timeVar,
           PredYmean0<-X0%*%as.matrix(JMmodel$statistics$Mean$betas1) + Random_mean0
           slopePredYmean0<-dX0%*%as.matrix(JMmodel$statistics$Mean$betas1) + slopeRandom_mean0
           
+          if(length(scale.X)==1){
           if(scale.X==T){
             PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+          }
+          }else{
+            PredYmean<-scale.X[[indice]](PredYmean)
+            slopePredYmean<-scale.X[[indice]](slopePredYmean)
           }
           
           
@@ -559,9 +613,13 @@ JMidmpredY<-function(timeVar,
           PredYmean<-X%*%as.matrix(JMmodel$statistics$Mean$betas1) + Random_mean
           PredYmean0<-X0%*%as.matrix(JMmodel$statistics$Mean$betas1) + Random_mean0
          
-          browser()
+          if(length(scale.X)==1){
           if(scale.X==T){
             PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+          }
+          }else{
+            PredYmean<-scale.X[[indice]](PredYmean)
+            Random<-scale.X[[indice]](Random)
           }
           REPredYx<- Random
           
@@ -598,8 +656,12 @@ JMidmpredY<-function(timeVar,
           
           PredYmean0<-X0%*%as.matrix(JMmodel$statistics$Mean$betas1) + Random_mean0
           
+          if(length(scale.X)==1){
           if(scale.X==T){
             PredYmean<-(PredYmean-mean(PredYmean0))/sd(PredYmean0)
+          }
+          }else{
+            PredYmean<-scale.X[[indice]](PredYmean)
           }
           
           Outcome<-as.character(formula(formLong[[indice]])[[2]])
@@ -634,8 +696,13 @@ JMidmpredY<-function(timeVar,
          
           slopePredYmean0<-dX0%*%as.matrix(JMmodel$statistics$Mean$betas1) + slopeRandom_mean0
           
+          if(length(scale.X)==1){
           if(scale.X==T){
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
+          }
+          }else{
+            slopePredYmean<-scale.X[[indice]](slopePredYmean)
+            Random<-scale.X[[indice]](Random)
           }
           REPredYx<- Random
           
@@ -669,9 +736,14 @@ JMidmpredY<-function(timeVar,
           
           slopePredYmean0<-dX0%*%as.matrix(JMmodel$statistics$Mean$betas1) + slopeRandom_mean0
           
+          if(length(scale.X)==1){
           if(scale.X==T){
             slopePredYmean<-(slopePredYmean-mean(slopePredYmean0))/sd(slopePredYmean0)
           }
+          }else{            
+            slopePredYmean<-scale.X[[indice]](slopePredYmean)
+          }
+        
           
           slopeOutcome<-paste0("slope_",as.character(formula(formLong[[indice]])[[2]]))
           slopePredYx<-cbind(newdataLongi,Outcome=slopeOutcome,slopePredYmean)
@@ -693,6 +765,9 @@ JMidmpredY<-function(timeVar,
           if("(Intercept)"%in%nameRandom){nameRandom[which(nameRandom=="(Intercept)")]<-"Intercept"}
           colnames(Random)<-paste0("RE_",nameRandom,"_",as.character(formula(formLong[[indice]])[[2]]))
           
+          if(length(scale.X)>1){
+            Random<-scale.X[[indice]](Random)
+          }
           REPredYx<- Random
           REOutcome<-rep(colnames(Random), each = nrow(Random))
           REPredYx<-cbind(do.call(rbind, replicate(dim(Random)[2], newdataLongi, simplify = FALSE)),
@@ -755,3 +830,76 @@ make_dX <- function(formula, X, timevar, data,use_splines = FALSE, ...) {
   dX
 }
 
+
+
+SamplingJMidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
+                                 t0,t1,t2,t3,assoc,
+                                 ctime,modelY,seed,BLUP,scale.X,Nsample,
+                                 outcome01,outcome02,outcome12,NtimePoints,N) {
+  # chargé localement
+  out <- vector("list", Nsample)
+  for (idsample in seq_len(Nsample)) {
+    dataY<-JMidmpredY(timeVar=timeVar,
+                      truncated=truncated,
+                      formLong=formLong,
+                      dataSurv=dataSurv,
+                      dataLongi=dataLongi,
+                      id=id,
+                      t0=t0,t1=t1,t2=t2,t3=t3,
+                      ctime=ctime,
+                      assoc=assoc,
+                      modelY=modelY,
+                      seed=seed+idsample,
+                      BLUP=BLUP,
+                      scale.X=scale.X)
+    
+    
+    for( m in unique(c(outcome01,outcome02,outcome12))){
+      subdata<-dataY[dataY$Outcome==m,]
+      x<-table(subdata[,colnames(subdata)%in%id])
+      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+      
+    }
+    
+    dataY$Outcome<-as.character(dataY$Outcome)
+    # attention if NtimePoints equidistant with INLA then NtimePoints takes 
+    # need ID to be numeric -- then 
+    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
+    # to keep tracks of time order for each individual 
+    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
+    
+    
+    if(length(outcome01)>=1){
+      y01k<-dataY[dataY$Outcome%in%outcome01,]
+      # order  by individual and timeline 
+      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
+      
+      
+    }else{
+      y01k<-rep(0,N*NtimePoints)
+    }
+    
+    if(length(outcome02)>=1){
+      y02k<-dataY[dataY$Outcome%in%outcome02,]
+      # order  by individual and timeline 
+      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
+      
+    }else{
+      y02k<-rep(0,N*NtimePoints)
+    }
+    
+    if(length(outcome12)>=1){
+      y12k<-dataY[dataY$Outcome%in%outcome12,]
+      # order  by individual and timeline 
+      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
+      
+    }else{
+      y12k<-rep(0,N*NtimePoints)
+    }
+    # ... construction de y01k, y02k, y12k comme dans ton code ...
+    out[[idsample]] <- list(y01k = y01k, y02k = y02k, y12k = y12k)
+    rm(dataY, y01k, y02k, y12k); gc()
+  }
+  rm(modelY); gc()                          # libéré avant de rendre la main
+  out
+}

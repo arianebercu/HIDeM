@@ -260,7 +260,7 @@ BS<-function(pred,
     }
     v
   }
-  browser()
+  #browser()
   ####################### calculate weights over subjects ######################
 
   if(inherits(objectSurvival,"idm")){

@@ -15,6 +15,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
 
   # define timePoints of prediction : 
 
+
   set.seed(seed)
   
   idsubjects<-unique(dataSurv[,colnames(dataSurv)%in%id])
@@ -75,6 +76,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
   NtimePoints<-ifelse(truncated==F,256,271)
 
   #
+  if(length(scale.X)==1){
   if(scale.X==T){
     tcenter<-min(t0)
     dataCenter<-data.frame(ID=idsubjects,time=tcenter)
@@ -83,6 +85,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
       dataCenter<-merge(x=dataCenter,y=dataAdjust,by=id,all.x=T)
       
     }
+  }
   }
   # should center by median or mean ? 
   
@@ -121,9 +124,13 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         Y<-Y[indices,]
         Outcome<-all.vars(terms(formLong[[indice]]))[1]
         PredYx<-cbind(timePointsdata,Outcome=Outcome,Y)
+        if(length(scale.X)==1){
         if(scale.X==T){
           Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
           PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
+        }
+        }else{
+          PredYx$Y<-scale.X[[indice]](PredYx$Y)
         }
         colnames(PredYx)[dim(PredYx)[2]]<-"Sample_1"
         res<-rbind(res,PredYx)
@@ -134,9 +141,13 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         dY<-dY[indices,]
         slopeOutcome<-paste0("slope_",Outcome)
         slopePredYx<-cbind(timePointsdata,Outcome=slopeOutcome,dY)
+        if(length(scale.X)==1){
         if(scale.X==T){
           dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
+        }
+        }else{
+          slopePredYx$dY<-scale.X[[indice]](slopePredYx$dY)
         }
         colnames(slopePredYx)[dim(slopePredYx)[2]]<-"Sample_1"
         res<-rbind(res,slopePredYx)
@@ -146,12 +157,15 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           
         REY<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
        REY<-REY[indices,]
-       
+       if(length(scale.X)==1){
        if(scale.X==T){
          REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
          REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
            (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
          }))
+       }
+       }else{
+         REY<-scale.X[[indice]](REY)
        }
        namesREY<-unlist(lapply(1:dim(REY)[2],FUN=function(x){
          rep(paste0("RE_",colnames(REY)[x],"_",Outcome),dim(REY)[1])
@@ -188,10 +202,13 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
           Outcome<-all.vars(terms(formLong[[indice]]))[1]
           PredYx<-cbind(timePointsdata,Outcome=Outcome,Y)
           
-        
+          if(length(scale.X)==1){
           if(scale.X==T){
             Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
             PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
+          }
+          }else{
+            PredYx$Y<-scale.X[[indice]](PredYx$Y)
           }
           colnames(PredYx)[dim(PredYx)[2]]<-"Sample_1"
           res<-rbind(res,PredYx)
@@ -203,9 +220,13 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         slopeOutcome<-paste0("slope_",Outcome)
         slopePredYx<-cbind(timePointsdata,Outcome=slopeOutcome,dY)
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
+        }
+        }else{
+          slopePredYx$dY<-scale.X[[indice]](slopePredYx$dY)
         }
         colnames(slopePredYx)[dim(slopePredYx)[2]]<-"Sample_1"
         res<-rbind(res,slopePredYx)
@@ -215,11 +236,15 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         REY<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
         REY<-REY[indices,]
         
+        if(length(scale.X)==1){
         if(scale.X==T){
           REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
           REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
             (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
           }))
+        }
+        }else{
+          REY<-scale.X[[indice]](REY)
         }
         namesREY<-unlist(lapply(1:dim(REY)[2],FUN=function(x){
           rep(paste0("RE_",colnames(REY)[x],"_",Outcome),dim(REY)[1])
@@ -765,4 +790,83 @@ make_dXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id
   # combine
   dY <- rowSums(X * B) + rowSums(X_RE * B_RE)
   return(dY)
+}
+
+
+
+
+
+SamplingINLAidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
+                                 t0,t1,t2,t3,assoc,
+                                 ctime,modelY,seed,BLUP,scale.X,Nsample,
+                                 outcome01,outcome02,outcome12,NtimePoints,N) {
+         # chargé localement
+  
+
+  out <- vector("list", Nsample)
+  for (idsample in seq_len(Nsample)) {
+    
+
+    dataY<-INLAidmpredY(timeVar=timeVar,
+                        truncated=truncated,
+                        formLong=formLong,
+                        dataSurv=dataSurv,
+                        dataLongi=dataLongi,
+                        id=id,
+                        t0=t0,t1=t1,t2=t2,t3=t3,
+                        assoc=assoc,
+                        ctime=ctime,
+                        modelY=modelY,
+                        seed=seed+idsample,
+                        BLUP=BLUP,
+                        scale.X=scale.X)
+    
+    
+    for( m in unique(c(outcome01,outcome02,outcome12))){
+      subdata<-dataY[dataY$Outcome==m,]
+      x<-table(subdata[,colnames(subdata)%in%id])
+      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+      
+    }
+    
+    dataY$Outcome<-as.character(dataY$Outcome)
+    # attention if NtimePoints equidistant with INLA then NtimePoints takes 
+    # need ID to be numeric -- then 
+    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
+    # to keep tracks of time order for each individual 
+    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
+    
+    
+    if(length(outcome01)>=1){
+      y01k<-dataY[dataY$Outcome%in%outcome01,]
+      # order  by individual and timeline 
+      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
+      
+      
+    }else{
+      y01k<-rep(0,N*NtimePoints)
+    }
+    
+    if(length(outcome02)>=1){
+      y02k<-dataY[dataY$Outcome%in%outcome02,]
+      # order  by individual and timeline 
+      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
+      
+    }else{
+      y02k<-rep(0,N*NtimePoints)
+    }
+    
+    if(length(outcome12)>=1){
+      y12k<-dataY[dataY$Outcome%in%outcome12,]
+      # order  by individual and timeline 
+      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
+      
+    }else{
+      y12k<-rep(0,N*NtimePoints)
+    }
+    # ... construction de y01k, y02k, y12k comme dans ton code ...
+    out[[idsample]] <- list(y01k = y01k, y02k = y02k, y12k = y12k)
+    rm(dataY, y01k, y02k, y12k); gc()
+  }
+  return(out)
 }
