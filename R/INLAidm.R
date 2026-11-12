@@ -12,12 +12,12 @@ INLAidm<-function(timeVar,family,basRisk,assoc,
   
   # define timePoints of prediction : 
 
-  idsubjects<-unique(dataSurv[,colnames(dataSurv)%in%id])
+  idsubjects<-dataSurv[,colnames(dataSurv)%in%id]
   
 
   
   timePointsdata<-do.call(rbind, lapply(idsubjects,FUN=function(x){
-    index<-which(dataSurv[,colnames(dataSurv)%in%id]==x)
+    index<-which(dataSurv[,colnames(dataSurv)%in%id]==x)[1]
     max.int<-ifelse(idm[index]==1,t2[index],t3[index])
     min.int<-t1[index]
   

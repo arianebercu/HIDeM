@@ -63,86 +63,62 @@ DYNidm.splines<-function(b,clustertype,partialH,epsa,epsb,epsd,nproc,maxiter,siz
     }else{
       partialH<-NULL
     }
+    
+    if(modelY$method=="INLA"){
+      # so far cannot do nproc > 1 as not enough memory
+      dataY<-SamplingINLAidmpredY(timeVar=timeVar,
+                                  truncated=troncature,
+                                  formLong=formLong,
+                                  dataSurv=dataSurv,
+                                  dataLongi=dataLongi,
+                                  id=id,
+                                  t0=t0,t1=t1,t2=t2,t3=t3,
+                                  assoc=assoc,
+                                  ctime=ctime,
+                                  modelY=modelY,
+                                  seed=seed,
+                                  BLUP=BLUP,
+                                  scale.X=scale.X,
+                                  Nsample=Nsample,
+                                  outcome01=outcome01,
+                                  outcome02=outcome02,
+                                  outcome12=outcome12,
+                                  NtimePoints=NtimePoints,
+                                  N=N)
+    }else{
+      
+      dataY<-SamplingJMidmpredY(timeVar=timeVar,
+                                truncated=troncature,
+                                formLong=formLong,
+                                dataSurv=dataSurv,
+                                dataLongi=dataLongi,
+                                id=id,
+                                t0=t0,t1=t1,t2=t2,t3=t3,
+                                ctime=ctime,
+                                assoc=assoc,
+                                modelY=modelY,
+                                seed=seed,
+                                BLUP=BLUP,
+                                scale.X=scale.X,
+                                Nsample=Nsample,
+                                outcome01=outcome01,
+                                outcome02=outcome02,
+                                outcome12=outcome12,
+                                NtimePoints=NtimePoints,
+                                N=N)
+    }
+    rm(modelY); gc()  
 
     
     for(k in c(1:Nsample)){
       print(paste0("Estimating illness-death model on sample ",k))
       
       
-      if(modelY$method=="INLA"){
-        
-        dataY<-INLAidmpredY(timeVar=timeVar,
-                            truncated=troncature,
-                            formLong=formLong,
-                            dataSurv=dataSurv,
-                            dataLongi=dataLongi,
-                            id=id,
-                            t0=t0,t1=t1,t2=t2,t3=t3,
-                            assoc=assoc,
-                            ctime=ctime,
-                            modelY=modelY,
-                            seed=seed+k,
-                            BLUP=BLUP,
-                            scale.X=scale.X)
-      }else{
-        
-        dataY<-JMidmpredY(timeVar=timeVar,
-                          truncated=troncature,
-                          formLong=formLong,
-                          dataSurv=dataSurv,
-                          dataLongi=dataLongi,
-                          id=id,
-                          t0=t0,t1=t1,t2=t2,t3=t3,
-                          ctime=ctime,
-                          modelY=modelY,
-                          seed=seed+k,
-                          BLUP=BLUP,
-                          assoc=assoc,
-                          scale.X=scale.X)
-      }
+      y01k<-dataY[[k]]$y01k
+      y02k<-dataY[[k]]$y02k
+      y12k<-dataY[[k]]$y12k
       
-      for( m in unique(c(outcome01,outcome02,outcome12))){
-        subdata<-dataY[dataY$Outcome==m,]
-        x<-table(subdata[,colnames(subdata)%in%id])
-        if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
-        
-      }
-      
-      dataY$Outcome<-as.character(dataY$Outcome)
-      # attention if NtimePoints equidistant with INLA then NtimePoints takes 
-      # need ID to be numeric -- then 
-      dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
-      # to keep tracks of time order for each individual 
-      dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
-      
-      
-      if(length(outcome01)>=1){
-        y01<-dataY[dataY$Outcome%in%outcome01,]
-        # order  by individual and timeline 
-        y01<-y01[order(y01[,colnames(y01)%in%id],y01$order),4]
-        
-        
-      }else{
-        y01<-rep(0,N*NtimePoints)
-      }
-      
-      if(length(outcome02)>=1){
-        y02<-dataY[dataY$Outcome%in%outcome02,]
-        # order  by individual and timeline 
-        y02<-y02[order(y02[,colnames(y02)%in%id],y02$order),4]
-        
-      }else{
-        y02<-rep(0,N*NtimePoints)
-      }
-      
-      if(length(outcome12)>=1){
-        y12<-dataY[dataY$Outcome%in%outcome12,]
-        # order  by individual and timeline 
-        y12<-y12[order(y12[,colnames(y12)%in%id],y12$order),4]
-        
-      }else{
-        y12<-rep(0,N*NtimePoints)
-      }
+     
       
       outk<- tryCatch({ marqLevAlg::mla(b=b,
                                             partialH=partialH,
@@ -154,7 +130,7 @@ DYNidm.splines<-function(b,clustertype,partialH,epsa,epsb,epsd,nproc,maxiter,siz
                                             clustertype=clustertype,
                                             maxiter=maxiter,
                                             minimize=F,
-                                            print.info = T,
+                                            print.info = F,
                                             npm=npm,
                                             npar=size_V,
                                             bfix=bfix,
@@ -181,9 +157,9 @@ DYNidm.splines<-function(b,clustertype,partialH,epsa,epsb,epsd,nproc,maxiter,siz
                                             t2=t2,
                                             t3=t3,
                                             troncature=troncature,
-                                            y01=y01,
-                                            y02=y02,
-                                            y12=y12,
+                                            y01=y01k,
+                                            y02=y02k,
+                                            y12=y12k,
                                             p01=p01,
                                             p02=p02,
                                             p12=p12,

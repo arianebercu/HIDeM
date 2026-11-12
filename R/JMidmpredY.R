@@ -6,7 +6,6 @@
 #' @author R: Ariane Bercu <ariane.bercu@@u-bordeaux.fr>  
 
 
-## RE NOT OK NEED TO SEE AGAIN
 JMidmpredY<-function(timeVar,
                 truncated,
                 formLong,
@@ -22,27 +21,34 @@ JMidmpredY<-function(timeVar,
   set.seed(seed = seed)
 
     
-  idsubjects<-unique(dataSurv[,colnames(dataSurv)%in%id])
+  idsubjects<-dataSurv[,colnames(dataSurv)%in%id]
+  idsubjects<-sort(idsubjects)
+  
+  ## RE NOT OK NEED TO SEE AGAIN : FOR DATASET WITH MULTIPLE LINES PER INDIVIDUALS AS IN BOOT 
+  if(length(unique(idsubjects))!=length(idsubjects)){stop("You have at least two times the same subjects in dataSurv")}
     
-    
-  timePointsdata<-do.call(rbind, lapply(idsubjects,FUN=function(x){
-    index<-which(dataSurv[seq(1,dim(dataSurv)[1],by=2),colnames(dataSurv)%in%id]==x)
+  timePointsdata<-do.call(rbind, lapply(c(1:length(idsubjects)),FUN=function(x){
+    index<-which(dataSurv[seq(1,dim(dataSurv)[1],by=2),colnames(dataSurv)%in%id]==x)[1]
     max.int<-ifelse(ctime[index]%in%c(2:5),t2[index],t3[index])
     min.int<-t1[index]
+    
     
     timePoints<-gauss_kronrod_points(lower.intdouble=min.int,
                                      upper.intdouble=max.int,
                                      end.time=t3[index],
                                      truncated=truncated,
                                      entry.time=t0[index])
-    return(data.frame(index=x,timePoints=timePoints
-                      ))}))
+    
+    res<-data.frame(draw=x,index=idsubjects[x],timePoints=timePoints)
+    return(res)}))
+  
   
   N<-length(unique(dataLongi[,id]))
   newdataLongi<-timePointsdata
-  colnames(newdataLongi)<-c(id,timeVar)
+  colnames(newdataLongi)<-c("draw",id,timeVar)
   NtimePoints<-ifelse(truncated==F,256,271)
   # for adjusting on variables necessary 
+  dataLongi <- dataLongi[!duplicated(dataLongi[, c(id, timeVar)]), ] #erase duplicate in dataLongi
   newdataLongi<-merge(x=newdataLongi,y=dataLongi,all.x=T,all.y=F)
   
   Yall<-list()
@@ -896,7 +902,7 @@ JMidmpredY<-function(timeVar,
   }
   
   Yall<-do.call(rbind,Yall)
-  return(Yall[,colnames(Yall)%in%c(id,timeVar,"Outcome","Sample_1")])
+  return(Yall[,colnames(Yall)%in%c("draw",id,timeVar,"Outcome","Sample_1")])
   
 }
 
@@ -969,22 +975,22 @@ SamplingJMidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
     for( m in unique(c(outcome01,outcome02,outcome12))){
       subdata<-dataY[dataY$Outcome==m,]
       x<-table(subdata[,colnames(subdata)%in%id])
-      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+      if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
       
     }
     
     dataY$Outcome<-as.character(dataY$Outcome)
     # attention if NtimePoints equidistant with INLA then NtimePoints takes 
     # need ID to be numeric -- then 
-    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
+    #dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
     # to keep tracks of time order for each individual 
-    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
+    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%"draw"], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%"draw"]) != 0)), FUN = seq_along))
     
-    
+
     if(length(outcome01)>=1){
       y01k<-dataY[dataY$Outcome%in%outcome01,]
       # order  by individual and timeline 
-      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
+      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),"Sample_1"]
       
       
     }else{
@@ -994,7 +1000,7 @@ SamplingJMidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
     if(length(outcome02)>=1){
       y02k<-dataY[dataY$Outcome%in%outcome02,]
       # order  by individual and timeline 
-      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
+      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),"Sample_1"]
       
     }else{
       y02k<-rep(0,N*NtimePoints)
@@ -1003,7 +1009,7 @@ SamplingJMidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
     if(length(outcome12)>=1){
       y12k<-dataY[dataY$Outcome%in%outcome12,]
       # order  by individual and timeline 
-      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
+      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),"Sample_1"]
       
     }else{
       y12k<-rep(0,N*NtimePoints)

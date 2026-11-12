@@ -540,14 +540,14 @@ DYNmodelY <- function(formula01,
       
       
       dataJM$status<-as.factor(dataJM$status)
+      dataJM<-dataJM[order(dataJM[,colnames(dataJM)%in%id]),]
+      
       dataJM<-JMbayes2::crisk_setup(dataJM, statusVar = "status", censLevel = "0", 
                                     nameStrata = "CR")
       
       
-      
       CoxFit_CR <- coxph(Surv(TimeCR, status2) ~ strata(CR),
                          data = dataJM)
-      
       
       
       formSurv<-CoxFit_CR

@@ -15,11 +15,10 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
 
   # define timePoints of prediction : 
 
-
+#browser()
   set.seed(seed)
   
-  idsubjects<-unique(dataSurv[,colnames(dataSurv)%in%id])
-  
+  idsubjects<-dataSurv[,colnames(dataSurv)%in%id]
   # keep adjustment value for fixed variables merge on ID
   
   terms_labels <- lapply(formLong,FUN=function(x){
@@ -37,8 +36,8 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
     dataAdjust<-unique(dataAdjust)
     }
   
-  timePointsdata<-do.call(rbind, lapply(idsubjects,FUN=function(x){
-    index<-which(dataSurv[,colnames(dataSurv)%in%id]==x)
+  timePointsdata<-do.call(rbind, lapply(c(1:length(idsubjects)),FUN=function(x){
+    index<-which(dataSurv[,colnames(dataSurv)%in%id]==idsubjects[x])[1]
     max.int<-ifelse(ctime[index]%in%c(2:5),t2[index],t3[index])
     min.int<-t1[index]
   
@@ -49,24 +48,33 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
                                      truncated=truncated,
                                      entry.time=t0[index])
     
-    res<-data.frame(index=x,timePoints=timePoints)
-    colnames(res)<-c(id,timeVar)
+    res<-data.frame(draw=x,index=idsubjects[x],timePoints=timePoints)
+    colnames(res)<-c("draw",id,timeVar)
     if(length(terms_labels)>0){
-      dataAdjust_i<-dataAdjust[dataAdjust[,colnames(dataAdjust)%in%id]==x,]
-
+      dataAdjust_i<-dataAdjust[dataAdjust[,colnames(dataAdjust)%in%id]==idsubjects[x],]
+      dataAdjust_i<-unique(dataAdjust_i)
     res<-merge(x=res,y=dataAdjust_i,by=id,all.x=T)
     }
     
     return(res)}))
   
   
-  
   ## augmentation of the data 
   
-  dataLongi_augmented<-merge(timePointsdata,dataLongi,by=c(id,timeVar,terms_labels),all.x=T,all.y=T)
+  draws <- timePointsdata[,colnames(timePointsdata)%in%c("draw",id)]
+  draws<-unique(draws)
+  
+  # 1. replicate each subject's longitudinal rows once per draw
+  dataLongi <- dataLongi[!duplicated(dataLongi[, c(id, timeVar)]), ] #erase duplicate in dataLongi
+  dataLongi_draws <- merge(draws, dataLongi, by = id)   # keeps only ids that are in draws
 
+  # attention keep all lines in both data set 
+  dataLongi_augmented<-merge(timePointsdata,dataLongi_draws,by=c(id,"draw",timeVar,terms_labels),all.x=T,all.y=T)
+
+  #
   rownames(dataLongi_augmented)<-NULL
-  dataLongi_augmented<-dataLongi_augmented[order(dataLongi_augmented[,colnames(dataLongi_augmented)%in%id],
+  dataLongi_augmented<-dataLongi_augmented[order(
+                                                 dataLongi_augmented[,colnames(dataLongi_augmented)%in%"draw"],
                                                  dataLongi_augmented[,colnames(dataLongi_augmented)%in%timeVar]),]
   
   Yall<-list()
@@ -75,7 +83,6 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
   
   NtimePoints<-ifelse(truncated==F,256,271)
 
-  #
   if(length(scale.X)==1){
   if(scale.X==T){
     tcenter<-min(t0)
@@ -120,8 +127,8 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         SMP <- INLA::inla.posterior.sample(1, INLAmodel,seed=seed)
         
         res<-NULL
-        key1 <- do.call(paste, c(dataLongi_augmented[,colnames(dataLongi_augmented)%in%c(id,timeVar)], sep = "\r"))
-        key2 <- do.call(paste, c(timePointsdata[,colnames(timePointsdata)%in%c(id,timeVar)], sep = "\r"))
+        key1 <- do.call(paste, c(dataLongi_augmented[,colnames(dataLongi_augmented)%in%c("draw",timeVar)], sep = "\r"))
+        key2 <- do.call(paste, c(timePointsdata[,colnames(timePointsdata)%in%c("draw",timeVar)], sep = "\r"))
         # keep only indice we want: 
         # Collapse each row into a string
         
@@ -131,19 +138,19 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
         if("value"%in% choiceY){
         
-        Y<-as.matrix(make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+        Y<-as.matrix(make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],idsubjects=idsubjects))
         Y<-Y[indices,]
         Outcome<-all.vars(terms(formLong[[indice]]))[1]
         PredYx<-cbind(timePointsdata,Outcome=Outcome,Y)
         if(length(scale.X)==1){
         if(scale.X==T){
-          Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+          Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],,idsubjects=idsubjects)
           PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
         }
         }else{
           if(is.logical(scale.X[[indice]])){
             if(scale.X[[indice]]==T){
-              Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+              Ycenter<-make_XINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],,idsubjects=idsubjects)
               PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
             }
           }else{
@@ -155,20 +162,20 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         }
         
         if("slope"%in% choiceY){
-        dY<-as.matrix(make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+        dY<-as.matrix(make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],,idsubjects=idsubjects))
         dY<-dY[indices,]
         slopeOutcome<-paste0("slope_",Outcome)
         slopePredYx<-cbind(timePointsdata,Outcome=slopeOutcome,dY)
         if(length(scale.X)==1){
         if(scale.X==T){
-          dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+          dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],,idsubjects=idsubjects)
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
         }
         }else{
           if(is.logical(scale.X[[indice]])){
             
             if(scale.X[[indice]]==T){
-              dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]])
+              dYcenter<-make_dXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],idsubjects=idsubjects)
               slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
             }
             
@@ -182,11 +189,11 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
         if("RE"%in% choiceY){
           
-        REY<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+        REY<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],idsubjects=idsubjects))
        REY<-REY[indices,]
        if(length(scale.X)==1){
        if(scale.X==T){
-         REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+         REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],idsubjects=idsubjects))
          REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
            (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
          }))
@@ -195,7 +202,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
          if(is.logical(scale.X[[indice]])){
            
            if(scale.X[[indice]]==T){
-             REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]]))
+             REYcenter<-as.matrix(make_REXINLA(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=SMP[[1]],idsubjects=idsubjects))
              REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
                (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
              }))
@@ -224,8 +231,8 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
         
         res<-NULL
-        key1 <- do.call(paste, c(dataLongi_augmented[,colnames(dataLongi_augmented)%in%c(id,timeVar)], sep = "\r"))
-        key2 <- do.call(paste, c(timePointsdata[,colnames(timePointsdata)%in%c(id,timeVar)], sep = "\r"))
+        key1 <- do.call(paste, c(dataLongi_augmented[,colnames(dataLongi_augmented)%in%c("draw",timeVar)], sep = "\r"))
+        key2 <- do.call(paste, c(timePointsdata[,colnames(timePointsdata)%in%c("draw",timeVar)], sep = "\r"))
         # keep only indice we want: 
         # Collapse each row into a string
         
@@ -235,21 +242,21 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
      
         if("value"%in% choiceY){
-          Y<-as.matrix(make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+          Y<-as.matrix(make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
           Y<-Y[indices,]
           Outcome<-all.vars(terms(formLong[[indice]]))[1]
           PredYx<-cbind(timePointsdata,Outcome=Outcome,Y)
           
           if(length(scale.X)==1){
           if(scale.X==T){
-            Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+            Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects)
             PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
           }
           }else{
             if(is.logical(scale.X[[indice]])){
               
               if(scale.X[[indice]]==T){
-                Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+                Ycenter<-make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects)
                 PredYx$Y<-(PredYx$Y-mean(Ycenter))/sd(Ycenter)
               }
               
@@ -262,20 +269,20 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         }
         
         if("slope"%in% choiceY){
-        dY<-as.matrix(make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+        dY<-as.matrix(make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
         dY<-dY[indices,]
         slopeOutcome<-paste0("slope_",Outcome)
         slopePredYx<-cbind(timePointsdata,Outcome=slopeOutcome,dY)
         
         if(length(scale.X)==1){
         if(scale.X==T){
-          dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+          dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects)
           slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
         }
         }else{
           if(is.logical(scale.X[[indice]])){
             if(scale.X[[indice]]==T){
-              dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel)
+              dYcenter<-make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects)
               slopePredYx$dY<-(slopePredYx$dY-mean(dYcenter))/sd(dYcenter)
             }
           }else{
@@ -287,12 +294,12 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         }
         
         if("RE"%in% choiceY){
-        REY<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+        REY<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
         REY<-REY[indices,]
         
         if(length(scale.X)==1){
         if(scale.X==T){
-          REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+          REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
           REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
             (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
           }))
@@ -300,7 +307,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         }else{
           if(is.logical(scale.X[[indice]])){
             if(scale.X[[indice]]==T){
-              REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel))
+              REYcenter<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataCenter,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
               REY<-do.call(cbind,lapply(c(1:dim(REY)[2]),FUN=function(x){
                 (REY[,x]-mean(REYcenter[,x]))/sd(REYcenter[,x])
               }))
@@ -331,14 +338,14 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
   Yall<-do.call(rbind,Yall)
   
   
-  return(Yall[,colnames(Yall)%in%c(id,timeVar,"Outcome","Sample_1")])
+  return(Yall[,colnames(Yall)%in%c("draw",id,timeVar,"Outcome","Sample_1")])
   
 
   
 }
 
 
-make_XINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, ...) {
+make_XINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP,idsubjects, ...) {
   
   n <- nrow(data)
   
@@ -358,9 +365,10 @@ make_XINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
   ct_start <- setNames(ct$start, ct$tag)
   latent <- SMP$latent
   id_values <- data[[id]]
-  id_levels <- unique(id_values)
-  id_index  <- match(id_values, id_levels)
-  n_id <- length(id_levels)
+  
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
+  n_id <- length(id_INLA)
   
   # --- Fixed effects ---
   n_fixed <- length(terms_fixed)
@@ -410,8 +418,9 @@ make_XINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
     end <- start + n_id - 1
     
     latents_for_ids <- latent[start:end]
-    id_to_latent <- setNames(latents_for_ids, id_levels)
-    B_RE[, k] <- unname(id_to_latent[id_index])
+   # latents_for_ids<-latents_for_ids[id_index_INLA] # keep right ID order 
+  #  id_to_latent <- setNames(latents_for_ids, id_levels)
+    B_RE[, k] <- unname(id_to_latent[id_index_INLA])
   }
   
   # Combine
@@ -419,7 +428,7 @@ make_XINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
   return(Y)
 }
 
-make_REXINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, ...) {
+make_REXINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP,idsubjects, ...) {
   n <- nrow(data)
   
   # --- Extract random-effect terms ---
@@ -437,9 +446,12 @@ make_REXINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idt
   ct_start <- setNames(ct$start, ct$tag)
   latent <- SMP$latent
   id_values <- data[[id]]
-  id_levels <- unique(id_values)
-  id_index  <- match(id_values, id_levels)
-  n_id <- length(id_levels)
+  #id_levels <- unique(id_values)
+  #id_index  <- match(id_values, id_levels)
+  
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
+  n_id <- length(id_INLA)
   
   # --- Allocate output ---
   n_re <- length(terms_RE)
@@ -466,16 +478,17 @@ make_REXINLA <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idt
     
     # Latent values for each ID level
     latents_for_ids <- latent[start:end]
+    #latents_for_ids<-latents_for_ids[id_index_INLA] # keep right ID order 
     
     # Map each data row to its corresponding latent
-    id_to_latent <- setNames(latents_for_ids, id_levels)
-    B_RE[, k] <- unname(id_to_latent[id_index])
+    #id_to_latent <- setNames(latents_for_ids, id_levels)
+    B_RE[, k] <- unname(id_to_latent[id_index_INLA])
   }
   
   return(B_RE)
 }
 
-make_dXINLA<- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag,SMP, ...) {
+make_dXINLA<- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag,SMP,idsubjects, ...) {
   n <- nrow(data)
   
   # --- Extract fixed and random terms ---
@@ -490,9 +503,10 @@ make_dXINLA<- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
   ct_start <- setNames(ct$start, ct$tag)
   latent <- SMP$latent
   id_values <- data[[id]]
-  id_levels <- unique(id_values)
-  id_index  <- match(id_values, id_levels)
-  n_id <- length(id_levels)
+  
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
+  n_id <- length(id_INLA)
   
   # --- Fixed effects part ---
   n_fixed <- length(terms_fixed)
@@ -560,8 +574,7 @@ make_dXINLA<- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
     end <- start + n_id - 1
     
     latents_for_ids <- latent[start:end]
-    id_to_latent <- setNames(latents_for_ids, id_levels)
-    B_RE[, k] <- unname(id_to_latent[id_index])
+    B_RE[, k] <- unname(id_to_latent[id_index_INLA])
   }
   
   # --- Combine fixed and random derivatives ---
@@ -569,11 +582,10 @@ make_dXINLA<- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag
   return(dY)
 }
 
-make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, ...) {
+make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, idsubjects, ...) {
   
 
   n <- nrow(data)
-  N<-length(unique(data[,colnames(data)%in%id]))
   # --- parse terms ---
   terms_labels <- attr(terms(formula), "term.labels")
   terms_fixed <- terms_labels[!grepl(id, terms_labels)]
@@ -599,9 +611,9 @@ make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,
   sr_list <- SMP$summary.random
   
   id_values <- data[[id]]
-  id_levels <- unique(id_values)        # preserves original order (like your idd)
-  n_id <- length(id_levels)
-  id_index <- match(id_values, id_levels) # vector of positions 1..n_id for each row
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
+  n_id <- length(id_INLA)
   
   # --- Fixed effects (design X and coefficient B) ---
   n_fixed <- length(terms_fixed)
@@ -609,7 +621,6 @@ make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,
   B <- matrix(0, nrow = n, ncol = n_fixed)
   colnames(X) <- paste0(terms_fixed, "_L1")
   
-
   for (k in seq_along(terms_fixed)) {
     lab <- terms_fixed[k]
     tag <- paste0(gsub("[()]", "", lab), "_L1")
@@ -674,22 +685,22 @@ make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,
     }
   
     # extract modes for each id (rows in the summary.random element)
-    modes_vec <- sr_list[[pos]][((k-1)*N+1):(k*N), "mode"]
+    modes_vec <- sr_list[[pos]][((k-1)*n_id+1):(k*n_id), "mode" ]
     # names correspond to id_levels order only if sr was built that way; original code used idd order (unique(data[[id]]))
     # so we set names using id_levels to replicate original replication logic
-    names(modes_vec) <- id_levels
-    B_RE[, k] <- unname(modes_vec[id_index])
+    #names(modes_vec) <- id_levels
+    B_RE[, k] <- unname(modes_vec[id_index_INLA])
   }
 
+  #browser()
   # --- combine and return ---
   Y <- rowSums(X * B) + rowSums(X_RE * B_RE)
   return(Y)
 }
 
-make_REXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, ...) {
+make_REXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, idsubjects, ...) {
   # --- parse random-effect terms ---
   n <- nrow(data)
-  N<-length(unique(data[,colnames(data)%in%id]))
   terms_labels <- attr(terms(formula), "term.labels")
   terms_RE <- terms_labels[grepl(id, terms_labels)][1]
   terms_RE <- gsub("\\|.*", "", terms_RE)
@@ -701,10 +712,11 @@ make_REXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, i
   
   # --- precompute ID mapping ---
   id_values <- data[[id]]
-  id_levels <- unique(id_values)       # preserve original order (like your idd)
   n <- nrow(data)
-  n_id <- length(id_levels)
-  id_index <- match(id_values, id_levels) # each row gets an index 1..n_id
+ 
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
+  n_id <- length(id_INLA)
   
   # --- prepare output matrix ---
   n_re <- length(terms_RE)
@@ -732,11 +744,10 @@ make_REXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, i
     if (length(pos) == 0) next  # skip missing RE terms
     
     # Extract BLUP modes for each ID
-    modes_vec <- sr_list[[pos]][((k-1)*N+1):(k*N), "mode"]
-    names(modes_vec) <- id_levels  # align with unique(data[[id]]) order
+    modes_vec <- sr_list[[pos]][((k-1)*n_id+1):(k*n_id), "mode"]
     
     # Vectorized mapping
-    B_RE[, k] <- unname(modes_vec[id_index])
+    B_RE[, k] <- unname(modes_vec[id_index_INLA])
     
     names_RE[k] <- lab
   }
@@ -744,9 +755,8 @@ make_REXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, i
   colnames(B_RE) <- names_RE
   return(B_RE)
 }
-make_dXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP, ...) {
+make_dXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,idtag, SMP,idsubjects, ...) {
   n <- nrow(data)
-  N<-length(unique(data[,colnames(data)%in%id]))
   # parse terms
   terms_labels <- attr(terms(formula), "term.labels")
   terms_fixed <- terms_labels[!grepl(id, terms_labels)]
@@ -761,10 +771,10 @@ make_dXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id
   sr_list  <- SMP$summary.random
   
   id_values <- data[[id]]
-  id_levels <- unique(id_values)      # preserve original order (like idd)
-  id_index <- match(id_values, id_levels) # each row gets an index 1..n_id
+  id_INLA<-SMP$.args$.parent.frame$dataSurv[[1]][[id]]
+  id_index_INLA<-match(id_values,id_INLA)
   
-  n_id <- length(id_levels)
+  n_id <- length(id_INLA)
   
   # --- Fixed effects derivative (X and B) ---
   n_fixed <- length(terms_fixed)
@@ -844,10 +854,8 @@ make_dXINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id
     }
     
     # extract BLUP modes for each id (the sr_list[[pos]] rows correspond to ids in original order)
-    modes_vec <- sr_list[[pos]][((k-1)*N+1):(k*N), "mode"]
-    # align names to id_levels so mapping equals original replication logic
-    names(modes_vec) <- id_levels
-    B_RE[, k] <- unname(modes_vec[id_index])
+    modes_vec <- sr_list[[pos]][((k-1)*n_id+1):(k*n_id), "mode"]
+    B_RE[, k] <- unname(modes_vec[id_index_INLA])
   }
   
   # combine
@@ -888,22 +896,24 @@ SamplingINLAidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,i
     for( m in unique(c(outcome01,outcome02,outcome12))){
       subdata<-dataY[dataY$Outcome==m,]
       x<-table(subdata[,colnames(subdata)%in%id])
-      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+      if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
       
     }
     
+
     dataY$Outcome<-as.character(dataY$Outcome)
-    # attention if NtimePoints equidistant with INLA then NtimePoints takes 
+    # attention if NtimePoints equidbistant with INLA then NtimePoints takes 
     # need ID to be numeric -- then 
-    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
+    #dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
     # to keep tracks of time order for each individual 
-    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
+    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%"draw"], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%"draw"]) != 0)), FUN = seq_along))
     
-    
+  # browser()
+
     if(length(outcome01)>=1){
       y01k<-dataY[dataY$Outcome%in%outcome01,]
       # order  by individual and timeline 
-      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
+      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),"Sample_1"]
       
       
     }else{
@@ -913,7 +923,7 @@ SamplingINLAidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,i
     if(length(outcome02)>=1){
       y02k<-dataY[dataY$Outcome%in%outcome02,]
       # order  by individual and timeline 
-      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
+      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),"Sample_1"]
       
     }else{
       y02k<-rep(0,N*NtimePoints)
@@ -922,7 +932,7 @@ SamplingINLAidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,i
     if(length(outcome12)>=1){
       y12k<-dataY[dataY$Outcome%in%outcome12,]
       # order  by individual and timeline 
-      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
+      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),"Sample_1"]
       
     }else{
       y12k<-rep(0,N*NtimePoints)

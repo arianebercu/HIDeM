@@ -238,6 +238,9 @@ DYNidm <- function(formula01,
     
     timeVar<-modelY$timeVar
     id<-modelY$id
+    
+    if(is.unsorted(data[[id]])){stop("Argument data must be sorted by id.")}
+      
     formLong<-modelY$formLong
       
     if(!BLUP%in%c(T,F))stop("Argument BLUP needs to be T or F")
@@ -334,25 +337,29 @@ DYNidm <- function(formula01,
     m01$formula <- formula01
     m02$formula <- formula02
     m12$formula <- formula12
+    
+    
     m01[[1]] <- m02[[1]] <- m12[[1]] <- as.name("model.frame")
-
+    
     #################################################################################
     #################### dealing with missing data ##################################
     #################################################################################
   
+ 
     if(anyNA(data)){
       variables=unique(c(all.vars(formula01),all.vars(formula02),all.vars(formula12)))
-      data=data[,variables]
+      data=data[,c(variables)]
       data=na.omit(data)
       m01[[2]] <- m02[[2]] <- m12[[2]] <- data
     }
 
+    #### order by id to have same order as in longitudinal part 
 
     m01 <- eval(m01,parent.frame())
     m02 <- eval(m02,parent.frame())
     m12 <- eval(m12,parent.frame())
 
-
+    
     responseTrans <- stats::model.response(m01)
     responseAbs <- stats::model.response(m02)
     
@@ -420,8 +427,12 @@ DYNidm <- function(formula01,
     #################################################################################
     #####################   extract covariates   ####################################
     #################################################################################
-    
+
     x01 <- model.matrix(formula01,data=m01)[, -1, drop = FALSE]
+   # x01 <- data.frame(x01) NOT NECESSARY AS FORCED DATASURV TO BE ORDERED BY ID
+   # x01$id<-data[[id]]
+   #  x01<-x01[order(x01[,colnames(x01)%in%"id"]), ,drop=F]
+   #  x01<-x01[,!colnames(x01)%in%"id",drop=F]
     NC01 <- NCOL(x01)
 
     if (NC01>0)
@@ -429,7 +440,12 @@ DYNidm <- function(formula01,
     else
         Xnames01 <- NULL
     ## formula02
+    
     x02 <- model.matrix(formula02,data=m02)[, -1, drop = FALSE]
+   # x02 <- data.frame(x02) NOT NECESSARY AS FORCED DATASURV TO BE ORDERED BY ID
+  #  x02$id<-data[[id]]
+  # x02<-x02[order(x02[,colnames(x02)%in%"id"]), ,drop=F]
+  #  x02<-x02[,!colnames(x02)%in%"id",drop=F]
     NC02 <- NCOL(x02)
 
 
@@ -439,8 +455,12 @@ DYNidm <- function(formula01,
         Xnames02 <- NULL
     
     x12 <- model.matrix(formula12,data=m12)[, -1, drop = FALSE]
+   # x12 <- data.frame(x12) NOT NECESSARY AS FORCED DATASURV TO BE ORDERED BY ID
+   # x12$id<-data[[id]]
+  #  x12<-x12[order(x12[,colnames(x12)%in%"id"]), , drop=F]
+  #  x12<-x12[,!colnames(x12)%in%"id",drop=F]
     NC12 <- NCOL(x12)
-
+    
 
     if (NC12>0){
       Xnames12 <- colnames(x12) 
@@ -452,7 +472,7 @@ DYNidm <- function(formula01,
     #################################################################################
     ####################  prepare censored event times  #############################
     #################################################################################
-   
+
     isIntervalCensored <- attr(responseTrans,"cens.type")=="intervalCensored"
     truncated <- nchar(attr(responseAbs,"entry.type"))>1
     abstime <- as.double(responseAbs[,"time"])
@@ -543,6 +563,11 @@ DYNidm <- function(formula01,
     
     NC<-c(NC01,NC02,NC12)
     
+    # NOT NECESSARY AS FORCED DATASURV TO BE ORDERED BY ID
+   # if(noVar[1]==1){ve01<-as.double(rep(0,N))}else{ve01<-as.double(as.matrix(x01))}
+  #  if(noVar[2]==1){ve02<-as.double(rep(0,N))}else{ve02<-as.double(as.matrix(x02))}
+  #  if(noVar[3]==1){ve12<-as.double(rep(0,N))}else{ve12<-as.double(as.matrix(x12))}
+    
     if(noVar[1]==1){ve01<-as.double(rep(0,N))}else{ve01<-as.double(x01)}
     if(noVar[2]==1){ve02<-as.double(rep(0,N))}else{ve02<-as.double(x02)}
     if(noVar[3]==1){ve12<-as.double(rep(0,N))}else{ve12<-as.double(x12)}
@@ -599,7 +624,7 @@ DYNidm <- function(formula01,
     #################### defines knots placements for splines ##################
     #####################         and initiate values         ##################
     ############################################################################
- 
+
     if(modelY$method=="INLA"){
     
       
@@ -777,7 +802,7 @@ DYNidm <- function(formula01,
 
     size1<-size1+p01+p02+p12
    
-  
+
     if(method=="splines"){
       
       if (is.character(knots)){
@@ -1033,6 +1058,9 @@ DYNidm <- function(formula01,
                                     nameStrata = "CR")
  
     }
+
+    browser()
+
     ############################# scale explanatory variables #####################
     if(scale.X==T){
       # to know which variable to center and reduces : 
@@ -1042,12 +1070,14 @@ DYNidm <- function(formula01,
         
         # standardize variable : 
         # we need to center and reduce variables when penalty is done 
-        namesx01<-as.vector(unlist(lapply(m01[,colnames(m01)%in%Xnames01], class)))[-1]
-        scaledx01<-scale(x01[,which(namesx01=="numeric")])
+        # 05/11 erase [-1] in names x01 check :
+        namesx01<-as.vector(unlist(lapply(m01[,colnames(m01)%in%Xnames01], class)))
+        scaledx01<-scale(x01[,which(namesx01%in%c("numeric","integer"))])
         # keep center and reduces parameters 
         xm01<-attr(scaledx01,"scaled:center")
         xs01<-attr(scaledx01,"scaled:scale")
-        x01[,which(namesx01=="numeric")]<-scaledx01
+        x01[,which(namesx01%in%c("numeric","integer"))]<-scaledx01
+       # ve01<-as.double(as.matrix(x01))  # NOT NECESSARY AS FORCED DATASURV TO BE ORDERED BY ID
         ve01<-as.double(x01)
       }
       
@@ -1059,12 +1089,13 @@ DYNidm <- function(formula01,
         # standardize variable : 
         
         # we need to center and reduce variables when penalty is done 
-        namesx02<-as.vector(unlist(lapply(m02[,colnames(m02)%in%Xnames02], class)))[-1]
-        scaledx02<-scale(x02[,which(namesx02=="numeric")])
+        namesx02<-as.vector(unlist(lapply(m02[,colnames(m02)%in%Xnames02], class)))
+        scaledx02<-scale(x02[,which(namesx02%in%c("numeric","integer"))])
         # keep center and reduces parameters 
         xm02<-attr(scaledx02,"scaled:center")
         xs02<-attr(scaledx02,"scaled:scale")
-        x02[,which(namesx02=="numeric")]<-scaledx02
+        x02[,which(namesx02%in%c("numeric","integer"))]<-scaledx02
+       # ve02<-as.double(as.matrix(x02)) ve01<-as.double(as.matrix(x01)) 
         ve02<-as.double(x02)
       }
       
@@ -1078,12 +1109,12 @@ DYNidm <- function(formula01,
         
         # we need to center and reduce variables when penalty is done 
         namesx12<-as.vector(unlist(lapply(m12[,colnames(m12)%in%Xnames12], class)))
-        scaledx12<-scale(x12[,which(namesx12=="numeric")])
+        scaledx12<-scale(x12[,which(namesx12%in%c("integer","numeric"))])
         # keep center and reduces parameters 
         xm12<-attr(scaledx12,"scaled:center")
         xs12<-attr(scaledx12,"scaled:scale")
-        x12[,which(namesx12=="numeric")]<-scaledx12
-        ve12<-as.double(x12)
+        x12[,which(namesx12%in%c("integer","numeric"))]<-scaledx12
+        ve12<-as.double(as.matrix(x12))
       }
       
       

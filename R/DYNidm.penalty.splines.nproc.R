@@ -21,7 +21,7 @@ DYNidm.penalty.splines.nproc<-function(beta.start,
                                     p01,p02,p12,
                                     dimp01,dimp02,dimp12,
                                     defpositive,warmstart,
-                                    y01k,y02k,y12k,min){
+                                    y01k,y02k,y12k,min,tol){
   
 
   pbr_compu<-0
@@ -403,7 +403,8 @@ if(partialH==F){
                                                          alpha=alpha[id.lambda,],
                                                          penalty.factor=penalty.factor,
                                                          penalty=penalty,
-                                                         penalty.weights=penalty.weights[,id.lambda])
+                                                         penalty.weights=penalty.weights[,id.lambda],
+                                                         tol=tol)
                                       
                                       
                                       res<-DYNres$fim
@@ -1152,7 +1153,8 @@ if(partialH==F){
                                                          alpha=alpha[id.lambda,],
                                                          penalty.factor=penalty.factor,
                                                          penalty=penalty,
-                                                         penalty.weights=penalty.weights[,id.lambda])
+                                                         penalty.weights=penalty.weights[,id.lambda],
+                                                         tol=tol)
                                       
                                       
                                       res<-DYNres$fim
@@ -1917,7 +1919,8 @@ parallel::stopCluster(clustpar)
                                                              alpha=alpha[id.lambda,],
                                                              penalty.factor=penalty.factor,
                                                              penalty=penalty,
-                                                             penalty.weights=penalty.weights[,id.lambda])
+                                                             penalty.weights=penalty.weights[,id.lambda],
+                                                             tol=tol)
                                           
                                           
                                           res<-DYNres$fim
@@ -2683,7 +2686,8 @@ parallel::stopCluster(clustpar)
                                                              alpha=alpha[id.lambda,],
                                                              penalty.factor=penalty.factor,
                                                              penalty=penalty,
-                                                             penalty.weights=penalty.weights[,id.lambda])
+                                                             penalty.weights=penalty.weights[,id.lambda],
+                                                             tol=tol)
                                           
                                           
                                           res<-DYNres$fim

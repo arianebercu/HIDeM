@@ -8,7 +8,7 @@ DYNsearpas_weib <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,
                             nva01,nva02,nva12,t0,t1,t2,t3,troncature,y01,y02,y12,
                             p01,p02,p12,dimp01,dimp02,dimp12,
                             Ntime,lambda,alpha,penalty.factor,penalty,
-                            penalty.weights){
+                            penalty.weights,tol){
   #cat("dans searpas, b=",b,"\n")
   #cat("              vw=",vw,"\n")
   #cat("              delta=",delta,"\n")
@@ -115,9 +115,72 @@ DYNsearpas_weib <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,
                              penalty.weights=penalty.weights)
   bi1<-fi1$b
   fi1<-(-fi1$res)
-  if((fi1<(-fistart)) & !(fi1%in%c(-1e9,1e9))){
+  if((fi1<(-fistart)) & (abs(abs(fi1) - 1e9) / 1e9 > tol  )){
     return(list(vw=exp(vlw1),fim=fi1,bim=bi1))
   }
+  # takes vw and th from MLA  ##################################################
+  
+  
+  maxt<-max(abs(fu))
+  th <- 1e-5
+  
+  if(maxt==0){
+    vw<-th
+  }else{
+    vw<-th/maxt
+  }
+  
+  step<-log(1.5)
+  
+  vlw1<-log(vw)
+  vlw2 <- vlw1+step
+  
+  fi1 <- threshold.beta_weib(beta=b,
+                             vw=exp(vlw1),
+                             s=s,
+                             nva01Y=nva01Y,
+                             nva02Y=nva02Y,
+                             nva12Y=nva12Y,
+                             npm01=npm01,
+                             npm02=npm02,
+                             npm12=npm12,
+                             fix=fix,
+                             v=v,
+                             ctime=ctime,
+                             no=no,
+                             fu=fu,
+                             ve01=ve01,
+                             ve02=ve02,
+                             ve12=ve12,
+                             dimnva01=dimnva01,
+                             dimnva02=dimnva02,
+                             dimnva12=dimnva12,
+                             nva01=nva01,
+                             nva02=nva02,
+                             nva12=nva12,
+                             t0=t0,
+                             t1=t1,
+                             t2=t2,
+                             t3=t3,
+                             troncature=troncature,
+                             y01=y01,
+                             y02=y02,
+                             y12=y12,
+                             p01=p01,
+                             p02=p02,
+                             p12=p12,
+                             dimp01=dimp01,
+                             dimp02=dimp02,
+                             dimp12=dimp12,
+                             Ntime=Ntime,
+                             lambda=lambda,
+                             alpha=alpha,
+                             penalty.factor=penalty.factor,
+                             penalty=penalty,
+                             penalty.weights=penalty.weights)
+ 
+  bi1<-fi1$b
+  fi1<-(-fi1$res)
   
   fi2 <- threshold.beta_weib(beta=b,
                              vw=exp(vlw2),
@@ -175,8 +238,8 @@ DYNsearpas_weib <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,
     stop("")	
   }
   
-  if(is.na(fi2) | fi2%in%c(1e9,-1e9)){fi2<-1e9}
-  if(is.na(fi1) | fi1%in%c(1e9,-1e9)){fi1<-1e9}
+  if(is.na(fi2) | fi2%in%c(1e9,-1e9) | (abs(abs(fi2) - 1e9) / 1e9 < tol  )){fi2<-1e9}
+  if(is.na(fi1) | fi1%in%c(1e9,-1e9) | (abs(abs(fi1) - 1e9) / 1e9 < tol  )){fi1<-1e9}
   if((fi2 >= fi1)){
     vlw3 <- vlw2
     vlw2 <- vlw1
@@ -432,7 +495,7 @@ DYNsearpas <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,npm01
                        nva01,nva02,nva12,t0,t1,t2,t3,troncature,y01,y02,y12,
                        p01,p02,p12,dimp01,dimp02,dimp12,
                        Ntime,lambda,alpha,penalty.factor,penalty,
-                       penalty.weights){
+                       penalty.weights,tol){
   #cat("dans searpas, b=",b,"\n")
   #cat("              vw=",vw,"\n")
   #cat("              delta=",delta,"\n")
@@ -553,9 +616,80 @@ DYNsearpas <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,npm01
                         penalty.weights=penalty.weights)
   bi1<-fi1$b
   fi1<-(-fi1$res)
-  if((fi1<(-fistart)) & !(fi1%in%c(-1e9,1e9))){
+  if((fi1<(-fistart)) & (abs(abs(fi1) - 1e9) / 1e9 > tol  )){
     return(list(vw=exp(vlw1),fim=fi1,bim=bi1))
   }
+  
+  
+  # takes vw and th from MLA  ##################################################
+  
+  
+  maxt<-max(abs(fu))
+  th <- 1e-5
+  
+  if(maxt==0){
+    vw<-th
+  }else{
+    vw<-th/maxt
+  }
+  
+  step<-log(1.5)
+  
+  vlw1<-log(vw)
+  vlw2 <- vlw1+step
+  
+  fi1 <- threshold.beta(beta=b,
+                        vw=exp(vlw1),
+                        s=s,
+                        nva01Y=nva01Y,
+                        nva02Y=nva02Y,
+                        nva12Y=nva12Y,
+                        npm01=npm01,
+                        npm02=npm02,
+                        npm12=npm12,
+                        fix=fix,
+                        v=v,
+                        zi01=zi01,
+                        zi02=zi02,
+                        zi12=zi12,
+                        ctime=ctime,
+                        no=no,
+                        nz01=nz01,
+                        nz02=nz02,
+                        nz12=nz12,
+                        fu=fu,
+                        ve01=ve01,
+                        ve02=ve02,
+                        ve12=ve12,
+                        dimnva01=dimnva01,
+                        dimnva02=dimnva02,
+                        dimnva12=dimnva12,
+                        nva01=nva01,
+                        nva02=nva02,
+                        nva12=nva12,
+                        t0=t0,
+                        t1=t1,
+                        t2=t2,
+                        t3=t3,
+                        troncature=troncature,
+                        y01=y01,
+                        y02=y02,
+                        y12=y12,
+                        p01=p01,
+                        p02=p02,
+                        p12=p12,
+                        dimp01=dimp01,
+                        dimp02=dimp02,
+                        dimp12=dimp12,
+                        Ntime=Ntime,
+                        lambda=lambda,
+                        alpha=alpha,
+                        penalty.factor=penalty.factor,
+                        penalty=penalty,
+                        penalty.weights=penalty.weights)
+  bi1<-fi1$b
+  fi1<-(-fi1$res)
+  
   
   fi2 <- threshold.beta(beta=b,
                         vw=exp(vlw2),
@@ -619,8 +753,8 @@ DYNsearpas <- function(step,b,res.out.error,fistart,s,nva01Y,nva02Y,nva12Y,npm01
     stop("")	
   }
   
-  if(is.na(fi2) | fi2%in%c(1e9,-1e9)){fi2<-1e9}
-  if(is.na(fi1) | fi1%in%c(1e9,-1e9)){fi1<-1e9}
+  if(is.na(fi2) | fi2%in%c(1e9,-1e9) | (abs(abs(fi2) - 1e9) / 1e9 < tol  )){fi2<-1e9}
+  if(is.na(fi1) | fi1%in%c(1e9,-1e9) | (abs(abs(fi1) - 1e9) / 1e9 < tol  )){fi1<-1e9}
   if((fi2 >= fi1)){
     vlw3 <- vlw2
     vlw2 <- vlw1

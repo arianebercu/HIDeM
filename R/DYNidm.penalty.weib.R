@@ -61,7 +61,7 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
 
   # need to keep original fix to calculate for beta 
   
-  
+  tol <- .Machine$double.eps^(1/3)
   fix00<-fix0
   
   # create grid 3
@@ -132,41 +132,17 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
   outputall<-list()
   length(outputall)<-Nsample
 
-
-  if(nlambda>1){
-    
-    if(modelY$method=="INLA"){
-      # so far cannot do nproc > 1 as not enough memory
-      dataY<-SamplingINLAidmpredY(timeVar=timeVar,
-                                  truncated=troncature,
-                                  formLong=formLong,
-                                  dataSurv=dataSurv,
-                                  dataLongi=dataLongi,
-                                  id=id,
-                                  t0=t0,t1=t1,t2=t2,t3=t3,
-                                  assoc=assoc,
-                                  ctime=ctime,
-                                  modelY=modelY,
-                                  seed=seed,
-                                  BLUP=BLUP,
-                                  scale.X=scale.X,
-                                  Nsample=Nsample,
-                                  outcome01=outcome01,
-                                  outcome02=outcome02,
-                                  outcome12=outcome12,
-                                  NtimePoints=NtimePoints,
-                                  N=N)
-    }else{
-      
-      dataY<-SamplingJMidmpredY(timeVar=timeVar,
+  if(modelY$method=="INLA"){
+    # so far cannot do nproc > 1 as not enough memory
+    dataY<-SamplingINLAidmpredY(timeVar=timeVar,
                                 truncated=troncature,
                                 formLong=formLong,
                                 dataSurv=dataSurv,
                                 dataLongi=dataLongi,
                                 id=id,
                                 t0=t0,t1=t1,t2=t2,t3=t3,
-                                ctime=ctime,
                                 assoc=assoc,
+                                ctime=ctime,
                                 modelY=modelY,
                                 seed=seed,
                                 BLUP=BLUP,
@@ -177,9 +153,33 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
                                 outcome12=outcome12,
                                 NtimePoints=NtimePoints,
                                 N=N)
-    }
-    rm(modelY); gc()  
+  }else{
     
+    dataY<-SamplingJMidmpredY(timeVar=timeVar,
+                              truncated=troncature,
+                              formLong=formLong,
+                              dataSurv=dataSurv,
+                              dataLongi=dataLongi,
+                              id=id,
+                              t0=t0,t1=t1,t2=t2,t3=t3,
+                              ctime=ctime,
+                              assoc=assoc,
+                              modelY=modelY,
+                              seed=seed,
+                              BLUP=BLUP,
+                              scale.X=scale.X,
+                              Nsample=Nsample,
+                              outcome01=outcome01,
+                              outcome02=outcome02,
+                              outcome12=outcome12,
+                              NtimePoints=NtimePoints,
+                              N=N)
+  }
+  rm(modelY); gc()  
+
+  if(nlambda>1){
+    
+  
     for(idsample in 1:Nsample){
       
       y01k<-dataY[[idsample]]$y01k
@@ -251,7 +251,8 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
                                     y01k=y01k,
                                     y02k=y02k,
                                     y12k=y12k,
-                                    min=min)
+                                    min=min,
+                                    tol=tol)
     
   }else{
     
@@ -312,7 +313,8 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
                                                y01k=y01k,
                                                y02k=y02k,
                                                y12k=y12k,
-                                               min=min)
+                                               min=min,
+                                               tol=tol)
       
   
   }
@@ -376,19 +378,8 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
                                                       dimp12=dimp12,
                                                       defpositive=defpositive,
                                                       min=min,
-                                                      modelY=modelY,
-                                                      outcome01=outcome01,
-                                                      outcome02=outcome02,
-                                                      outcome12=outcome12,
-                                                      timeVar=timeVar,
-                                                      formLong=formLong,
-                                                      dataSurv=dataSurv,
-                                                      dataLongi=dataLongi,
-                                                      id=id,
-                                                      assoc=assoc,
-                                                      seed=seed,
-                                                      BLUP=BLUP,
-                                                      scale.X=scale.X)
+                                                      dataY=dataY,
+                                                      tol=tol)
       
       
       }else{
@@ -449,19 +440,8 @@ DYNidm.penalty.weib<-function(b,fix0,size_V,
                                              dimp12=dimp12,
                                              defpositive=defpositive,
                                              min=min,
-                                             modelY=modelY,
-                                             outcome01=outcome01,
-                                             outcome02=outcome02,
-                                             outcome12=outcome12,
-                                             timeVar=timeVar,
-                                             formLong=formLong,
-                                             dataSurv=dataSurv,
-                                             dataLongi=dataLongi,
-                                             id=id,
-                                             assoc=assoc,
-                                             seed=seed,
-                                             BLUP=BLUP,
-                                             scale.X=scale.X)
+                                             dataY=dataY,
+                                             tol=tol)
         
        
       }

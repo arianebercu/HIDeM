@@ -121,7 +121,7 @@ DYNidmRE.splines<-function(b,clustertype,partialH,epsa,epsb,epsd,nproc,maxiter,s
       for( m in unique(c(outcome01,outcome02,outcome12))){
         subdata<-dataY[dataY$Outcome==m,]
         x<-table(subdata[,colnames(subdata)%in%id])
-        if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+        if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
         
       }
       

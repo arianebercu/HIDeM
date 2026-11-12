@@ -22,7 +22,7 @@ DYNidm.penalty.weib.nproc<-function(beta.start,
                                     p01,p02,p12,
                                     dimp01,dimp02,dimp12,
                                     defpositive,warmstart,
-                                    y01k,y02k,y12k,min){
+                                    y01k,y02k,y12k,min,tol){
   
 
   pbr_compu<-0
@@ -385,13 +385,14 @@ if(warmstart==F){
                                                                 alpha=alpha[id.lambda,],
                                                                 penalty.factor=penalty.factor,
                                                                 penalty=penalty,
-                                                                penalty.weights=penalty.weights[,id.lambda])
+                                                                penalty.weights=penalty.weights[,id.lambda],
+                                                                tol=tol)
                                         
                                         
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if(res %in%c(-1e9,1e9) | res < fn.value){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
                                           
                                           th<-1e-5
                                           step<-log(1.5)
@@ -503,7 +504,7 @@ if(warmstart==F){
                                         }
                                         # if not better or do not exist need to readjust
                                         # value of beta 
-                                        if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | any(is.infinite(c(s,betanew)))){
                                           
                                           ite<-ite+1
                                           validity<-F
@@ -1084,13 +1085,14 @@ if(warmstart==F){
                                                                 alpha=alpha[id.lambda,],
                                                                 penalty.factor=penalty.factor,
                                                                 penalty=penalty,
-                                                                penalty.weights=penalty.weights[,id.lambda])
+                                                                penalty.weights=penalty.weights[,id.lambda],
+                                                                tol=tol)
                                         
                                         
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if(res %in%c(-1e9,1e9) | res < fn.value){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
                                           
                                           th<-1e-5
                                           step<-log(1.5)
@@ -1202,7 +1204,7 @@ if(warmstart==F){
                                         }
                                         # if not better or do not exist need to readjust
                                         # value of beta 
-                                        if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol )| any(is.infinite(c(s,betanew)))){
                                           
                                           ite<-ite+1
                                           validity<-F
@@ -1798,13 +1800,14 @@ if(warmstart==F){
                                                                 alpha=alpha[id.lambda,],
                                                                 penalty.factor=penalty.factor,
                                                                 penalty=penalty,
-                                                                penalty.weights=penalty.weights[,id.lambda])
+                                                                penalty.weights=penalty.weights[,id.lambda],
+                                                                tol=tol)
                                         
                                         
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if(res %in%c(-1e9,1e9) | res < fn.value){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
                                           
                                           th<-1e-5
                                           step<-log(1.5)
@@ -1916,7 +1919,7 @@ if(warmstart==F){
                                         }
                                         # if not better or do not exist need to readjust
                                         # value of beta 
-                                        if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol ) | any(is.infinite(c(s,betanew)))){
                                           
                                           ite<-ite+1
                                           validity<-F
@@ -2513,13 +2516,14 @@ if(warmstart==F){
                                                                 alpha=alpha[id.lambda,],
                                                                 penalty.factor=penalty.factor,
                                                                 penalty=penalty,
-                                                                penalty.weights=penalty.weights[,id.lambda])
+                                                                penalty.weights=penalty.weights[,id.lambda],
+                                                                tol=tol)
                                         
                                         
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if(res %in%c(-1e9,1e9) | res < fn.value){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol )| res < fn.value){
                                           
                                           th<-1e-5
                                           step<-log(1.5)
@@ -2631,7 +2635,7 @@ if(warmstart==F){
                                         }
                                         # if not better or do not exist need to readjust
                                         # value of beta 
-                                        if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                        if((abs(abs(res) - 1e9) / 1e9 < tol )| any(is.infinite(c(s,betanew)))){
                                           
                                           ite<-ite+1
                                           validity<-F

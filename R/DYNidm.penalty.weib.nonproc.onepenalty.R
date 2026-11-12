@@ -22,9 +22,7 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
                                     dimp01,dimp02,dimp12,
                                     defpositive,
                                     min,
-                                    modelY,outcome01,outcome02,outcome12,
-                                    timeVar,formLong,dataSurv,dataLongi,id,
-                                    assoc,seed,BLUP,scale.X){
+                                    dataY,tol){
   
  
   pbr_compu<-0
@@ -62,94 +60,9 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
   
   for(idsample in 1:Nsample){
     
-    if(modelY$method=="INLA"){
-      
-      dataY<-INLAidmpredY(timeVar=timeVar,
-                          truncated=troncature,
-                          formLong=formLong,
-                          dataSurv=dataSurv,
-                          dataLongi=dataLongi,
-                          id=id,
-                          t0=t0,t1=t1,t2=t2,t3=t3,
-                          assoc=assoc,
-                          ctime=ctime,
-                          modelY=modelY,
-                          seed=seed+idsample,
-                          BLUP=BLUP,
-                          scale.X=scale.X)
-    }else{
-      
-      dataY<-JMidmpredY(timeVar=timeVar,
-                        truncated=troncature,
-                        formLong=formLong,
-                        dataSurv=dataSurv,
-                        dataLongi=dataLongi,
-                        id=id,
-                        t0=t0,t1=t1,t2=t2,t3=t3,
-                        ctime=ctime,
-                        modelY=modelY,
-                        seed=seed+idsample,
-                        BLUP=BLUP,
-                        assoc=assoc,
-                        scale.X=scale.X)
-    }
-    
-    for( m in unique(c(outcome01,outcome02,outcome12))){
-      subdata<-dataY[dataY$Outcome==m,]
-      x<-table(subdata[,colnames(subdata)%in%id])
-      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
-      
-    }
-    
-    dataY$Outcome<-as.character(dataY$Outcome)
-    # attention if NtimePoints equidistant with INLA then NtimePoints takes 
-    # need ID to be numeric -- then 
-    dataY[,colnames(dataY)%in%id]<-as.numeric(dataY[,colnames(dataY)%in%id])
-    # to keep tracks of time order for each individual 
-    dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%id], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%id]) != 0)), FUN = seq_along))
-    
-    # if(scale.X==T){
-    #   
-    #   # Compute group means and sds
-    #   ym <- tapply(dataY[[4]], dataY$Outcome, mean)
-    #   ys <- tapply(dataY[[4]], dataY$Outcome, sd)
-    #   
-    #   # Normalize (min-max) within each group
-    #   dataY[[4]] <- ave(dataY[[4]], dataY$Outcome,
-    #                     FUN = function(x) (x - min(x)) / (max(x) - min(x)))
-    #   
-    # }
-    # 
-    
-    if(length(outcome01)>=1){
-      y01k<-dataY[dataY$Outcome%in%outcome01,]
-      # order  by individual and timeline 
-      y01k<-y01k[order(y01k[,colnames(y01k)%in%id],y01k$order),4]
-      
-      
-    }else{
-      y01k<-rep(0,N*NtimePoints)
-    }
-    
-    if(length(outcome02)>=1){
-      y02k<-dataY[dataY$Outcome%in%outcome02,]
-      # order  by individual and timeline 
-      y02k<-y02k[order(y02k[,colnames(y02k)%in%id],y02k$order),4]
-      
-    }else{
-      y02k<-rep(0,N*NtimePoints)
-    }
-    
-    if(length(outcome12)>=1){
-      y12k<-dataY[dataY$Outcome%in%outcome12,]
-      # order  by individual and timeline 
-      y12k<-y12k[order(y12k[,colnames(y12k)%in%id],y12k$order),4]
-      
-    }else{
-      y12k<-rep(0,N*NtimePoints)
-    }
-    
-    
+    y01k<-dataY[[idsample]]$y01k
+    y02k<-dataY[[idsample]]$y02k
+    y12k<-dataY[[idsample]]$y12k
     
     
     
@@ -487,13 +400,14 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
                                                                   alpha=alpha[id.lambda,],
                                                                   penalty.factor=penalty.factor,
                                                                   penalty=penalty,
-                                                                  penalty.weights=penalty.weights[,id.lambda])
+                                                                  penalty.weights=penalty.weights[,id.lambda],
+                                                                  tol=tol)
                                           
                                           
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[7:size_V]
                                           
-                                          if(res %in%c(-1e9,1e9) | res < fn.value){
+                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
                                             
                                             th<-1e-5
                                             step<-log(1.5)
@@ -609,7 +523,7 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
                                           }
                                           # if not better or do not exist need to readjust
                                           # value of beta 
-                                          if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | any(is.infinite(c(s,betanew)))){
                                             
                                             ite<-ite+1
                                             validity<-F
@@ -1224,13 +1138,14 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
                                                                       alpha=alpha[id.lambda,],
                                                                       penalty.factor=penalty.factor,
                                                                       penalty=penalty,
-                                                                      penalty.weights=penalty.weights[,id.lambda])
+                                                                      penalty.weights=penalty.weights[,id.lambda],
+                                                                      tol=tol)
                                               
                                               
                                               res<-DYNres$fim
                                               betanew<-DYNres$bim[7:size_V]
                                               
-                                              if(res %in%c(-1e9,1e9) | res < fn.value){
+                                              if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
                                                 
                                                 th<-1e-5
                                                 step<-log(1.5)
@@ -1347,7 +1262,7 @@ DYNidm.penalty.weib.nonproc.onepenalty<-function(beta.start,
                                               }
                                               # if not better or do not exist need to readjust
                                               # value of beta 
-                                              if(res %in%c(-1e9,1e9) | any(is.infinite(c(s,betanew)))){
+                                              if((abs(abs(res) - 1e9) / 1e9 < tol   ) | any(is.infinite(c(s,betanew)))){
                                                 
                                                 ite<-ite+1
                                                 validity<-F

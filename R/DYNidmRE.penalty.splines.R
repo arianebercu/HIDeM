@@ -125,7 +125,7 @@ DYNidmRE.penalty.splines<-function(b,fix0,size_V,size_spline,
     for( m in unique(c(outcome01,outcome02,outcome12))){
       subdata<-dataY[dataY$Outcome==m,]
       x<-table(subdata[,colnames(subdata)%in%id])
-      if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+      if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
       
     }
     
@@ -259,7 +259,7 @@ DYNidmRE.penalty.splines<-function(b,fix0,size_V,size_spline,
         for( m in unique(c(outcome01,outcome02,outcome12))){
           subdata<-dataY[dataY$Outcome==m,]
           x<-table(subdata[,colnames(subdata)%in%id])
-          if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+          if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
           
         }
         
@@ -400,7 +400,7 @@ DYNidmRE.penalty.splines<-function(b,fix0,size_V,size_spline,
                                  for( m in unique(c(outcome01,outcome02,outcome12))){
                                    subdata<-dataY[dataY$Outcome==m,]
                                    x<-table(subdata[,colnames(subdata)%in%id])
-                                   if(any(x!=NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
+                                   if(any(x<NtimePoints)){stop("Prediction of marker ",m," could not be perform for each quadrature points, try Ypredmethod equi")}
                                    
                                  }
                                  
