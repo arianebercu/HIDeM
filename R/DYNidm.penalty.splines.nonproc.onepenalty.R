@@ -250,7 +250,7 @@ for(idsample in 1:Nsample){
                                         ncount<-da<-ga<-0
                                         
                                        
-                                        browser()
+                                       # browser()
                                         while(idpos != 0){
                                           
                                           if(ncount==0){ 
@@ -430,13 +430,14 @@ for(idsample in 1:Nsample){
                                                                 penalty.weights=penalty.weights[,id.lambda],
                                                            tol=tol)
                                         
-                                        browser()
+                                       # browser()
                                         
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[(size_spline+1):size_V]
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                          
+                                        validity<-T
+                                        if(DYNres$improved==F){
+                                          validity<-F 
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -512,7 +513,7 @@ for(idsample in 1:Nsample){
                                           
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                          #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -570,7 +571,7 @@ for(idsample in 1:Nsample){
                                           # save output over iterations 
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s
@@ -738,7 +739,7 @@ for(idsample in 1:Nsample){
                                         
                                         # check cv criterias 
                                         
-                                        browser()
+                                       # browser()
                                         eval.cv.spline[ite]<-sum((snew-s)^2)
                                         eval.cv.beta[ite]<-sum((betanew-beta)^2)
                                         eval.cv.loglik[ite]<-abs((fn.valuenew-fn.value)/fn.value)
@@ -1176,9 +1177,9 @@ for(idsample in 1:Nsample){
                                             
                                             res<-DYNres$fim
                                             betanew<-DYNres$bim[(size_spline+1):size_V]
-                                            
-                                            if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                              
+                                            validity<-T
+                                            if(DYNres$improved==F){
+                                              validity<-F
                                               th<-1e-5
                                               step<-log(1.5)
                                               delta<-betanew-c(beta)
@@ -1254,7 +1255,7 @@ for(idsample in 1:Nsample){
                                               
                                               
                                               betanew<-beta+delta*sears$vw
-                                              betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                             # betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                               b<-c(s,betanew)
                                               
                                               
@@ -1313,7 +1314,7 @@ for(idsample in 1:Nsample){
                                               # save output over iterations 
                                               pbr_compu<-3
                                               break
-                                            }else{validity<-T}
+                                            }
                                             
                                             
                                             # betanew already include s

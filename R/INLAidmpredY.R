@@ -15,7 +15,6 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
 
   # define timePoints of prediction : 
 
-#browser()
   set.seed(seed)
   
   idsubjects<-dataSurv[,colnames(dataSurv)%in%id]
@@ -240,10 +239,28 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         # while keeping order of key2
         indices <- match(key2, key1)
         
+        # xx<-(dataLongi_augmented[indices,colnames(dataLongi_augmented)%in%c("NUM_ID","draw","delay")])
+        # xy<-(timePointsdata[,colnames(timePointsdata)%in%c("NUM_ID","draw","delay")])
+        # 
+        # id_diff<-lapply(c(1:dim(xx)),FUN=function(x){
+        #   eval<-xx[x,]==xy[x,]
+        #   if(any(eval==F)){return(F)}else{T}
+        # })
+        # id_diff<-unlist(id_diff)
+        # 
+        # id_diff_2<-lapply(which(id_diff==F),FUN=function(x){
+        #   eval<-abs(xx[x,3]-xy[x,3])
+        #   if(eval>0.0001){return(F)}else{T}
+        # })
+        # table(unlist(id_diff_2))
+        # xx[which(id_diff==F)[3],]
+        # xy[which(id_diff==F)[3],]
+        # No differencies in delay 
+        
      
         if("value"%in% choiceY){
           Y<-as.matrix(make_XINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
-          Y<-Y[indices,]
+          Y<-Y[indices,,drop=F]
           Outcome<-all.vars(terms(formLong[[indice]]))[1]
           PredYx<-cbind(timePointsdata,Outcome=Outcome,Y)
           
@@ -270,7 +287,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
         if("slope"%in% choiceY){
         dY<-as.matrix(make_dXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
-        dY<-dY[indices,]
+        dY<-dY[indices,,drop=F]
         slopeOutcome<-paste0("slope_",Outcome)
         slopePredYx<-cbind(timePointsdata,Outcome=slopeOutcome,dY)
         
@@ -295,7 +312,7 @@ INLAidmpredY<-function(timeVar,truncated,formLong,dataSurv,dataLongi,id,
         
         if("RE"%in% choiceY){
         REY<-as.matrix(make_REXINLA_BLUP(formula=formLong[[indice]], timeVar=timeVar, data=dataLongi_augmented,ct=ct,id=id,idtag=idtag,SMP=INLAmodel,idsubjects=idsubjects))
-        REY<-REY[indices,]
+        REY<-REY[indices,,drop=F]
         
         if(length(scale.X)==1){
         if(scale.X==T){
@@ -621,6 +638,7 @@ make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,
   B <- matrix(0, nrow = n, ncol = n_fixed)
   colnames(X) <- paste0(terms_fixed, "_L1")
   
+
   for (k in seq_along(terms_fixed)) {
     lab <- terms_fixed[k]
     tag <- paste0(gsub("[()]", "", lab), "_L1")
@@ -691,6 +709,7 @@ make_XINLA_BLUP <- function(formula, timeVar, data, use_splines = FALSE, ct, id,
     #names(modes_vec) <- id_levels
     B_RE[, k] <- unname(modes_vec[id_index_INLA])
   }
+  
 
   #browser()
   # --- combine and return ---
@@ -908,7 +927,6 @@ SamplingINLAidmpredY <- function(timeVar,truncated,formLong,dataSurv,dataLongi,i
     # to keep tracks of time order for each individual 
     dataY$order<-as.numeric(ave(dataY[,colnames(dataY)%in%"draw"], cumsum(c(TRUE, diff(dataY[,colnames(dataY)%in%"draw"]) != 0)), FUN = seq_along))
     
-  # browser()
 
     if(length(outcome01)>=1){
       y01k<-dataY[dataY$Outcome%in%outcome01,]

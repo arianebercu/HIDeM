@@ -441,7 +441,9 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                     res<-DYNres$fim
                                                                     betanew<-DYNres$bim[(size_spline+1):size_V]
                                                                     
-                                                                    if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
+                                                                    validity<-T
+                                                                    if(DYNres$improved==F){
+                                                                      validity<-F
                                                                       
                                                                       th<-1e-5
                                                                       step<-log(1.5)
@@ -518,7 +520,7 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                       
                                                                       
                                                                       betanew<-beta+delta*sears$vw
-                                                                      betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                                                      #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                                                       b<-c(s,betanew)
                                                                       
                                                                       
@@ -576,7 +578,7 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                       # save output over iterations 
                                                                       pbr_compu<-3
                                                                       break
-                                                                    }else{validity<-T}
+                                                                    }
                                                                     
                                                                     
                                                                     # betanew already include s
@@ -1181,7 +1183,9 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                         res<-DYNres$fim
                                                                         betanew<-DYNres$bim[(size_spline+1):size_V]
                                                                         
-                                                                        if((abs(abs(res) - 1e9) / 1e9 < tol   )| res < fn.value){
+                                                                        validity<-T
+                                                                        if(DYNres$improved==F){
+                                                                          validity<-F
                                                                           
                                                                           th<-1e-5
                                                                           step<-log(1.5)
@@ -1258,7 +1262,7 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                           
                                                                           
                                                                           betanew<-beta+delta*sears$vw
-                                                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                                                          #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                                                           b<-c(s,betanew)
                                                                           
                                                                           
@@ -1317,7 +1321,7 @@ outputall<-foreach::foreach(idsample=1:Nsample,
                                                                           # save output over iterations 
                                                                           pbr_compu<-3
                                                                           break
-                                                                        }else{validity<-T}
+                                                                        }
                                                                         
                                                                         
                                                                         # betanew already include s

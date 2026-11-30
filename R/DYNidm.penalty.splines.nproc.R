@@ -410,8 +410,9 @@ if(partialH==F){
                                       res<-DYNres$fim
                                       betanew<-DYNres$bim[(size_spline+1):size_V]
                                       
-                                      if(res %in%c(-1e9,1e9) | res < fn.value){
-                                        
+                                      validity<-T
+                                      if(DYNres$improved==F){
+                                        validity<-F
                                         th<-1e-5
                                         step<-log(1.5)
                                         delta<-betanew-c(beta)
@@ -484,7 +485,7 @@ if(partialH==F){
                                         
                                         
                                         betanew<-beta+delta*sears$vw
-                                        betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                        #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                         b<-c(s,betanew)
                                         
                                         
@@ -542,7 +543,7 @@ if(partialH==F){
                                         
                                         pbr_compu<-3
                                         break
-                                      }else{validity<-T}
+                                      }
                                       
                                       
                                       # betanew already include s
@@ -1160,8 +1161,9 @@ if(partialH==F){
                                       res<-DYNres$fim
                                       betanew<-DYNres$bim[(size_spline+1):size_V]
                                       
-                                      if(res %in%c(-1e9,1e9) | res < fn.value){
-                                        
+                                      validity<-T
+                                      if(DYNres$improved==F){
+                                        validity<-F  
                                         th<-1e-5
                                         step<-log(1.5)
                                         delta<-betanew-c(beta)
@@ -1233,7 +1235,7 @@ if(partialH==F){
                                                        penalty=penalty, penalty.weights=penalty.weights[,id.lambda])
                                         
                                         betanew<-beta+delta*sears$vw
-                                        betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                        #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                         b<-c(s,betanew)
                                         
                                         
@@ -1292,7 +1294,7 @@ if(partialH==F){
                                         
                                         pbr_compu<-3
                                         break
-                                      }else{validity<-T}
+                                      }
                                       
                                       
                                       # betanew already include s
@@ -1926,7 +1928,9 @@ parallel::stopCluster(clustpar)
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[(size_spline+1):size_V]
                                           
-                                          if(res %in%c(-1e9,1e9) | res < fn.value){
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F
                                             
                                             th<-1e-5
                                             step<-log(1.5)
@@ -2000,7 +2004,7 @@ parallel::stopCluster(clustpar)
                                             
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -2058,7 +2062,7 @@ parallel::stopCluster(clustpar)
                                             
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s
@@ -2693,8 +2697,9 @@ parallel::stopCluster(clustpar)
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[(size_spline+1):size_V]
                                           
-                                          if(res %in%c(-1e9,1e9) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F 
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -2766,7 +2771,7 @@ parallel::stopCluster(clustpar)
                                                            penalty=penalty, penalty.weights=penalty.weights[,id.lambda])
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -2825,7 +2830,7 @@ parallel::stopCluster(clustpar)
                                             
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s

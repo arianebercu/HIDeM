@@ -404,8 +404,9 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[7:size_V]
                                           
-                                          if((abs(abs(res) - 1e9) / 1e9 < tol) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F 
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -475,7 +476,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                             
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -529,7 +530,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                             
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s
@@ -1106,8 +1107,9 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[7:size_V]
                                           
-                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F 
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -1174,7 +1176,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                                            penalty.weights=penalty.weights[,id.lambda])
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -1228,7 +1230,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                             
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s
@@ -1858,8 +1860,9 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[7:size_V]
                                           
-                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F 
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -1927,7 +1930,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                             
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew) 
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew) 
                                             b<-c(s,betanew)
                                             
                                             
@@ -2577,8 +2580,9 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[7:size_V]
                                           
-                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F 
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -2645,7 +2649,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                                            penalty.weights=penalty.weights[,id.lambda])
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -2699,7 +2703,7 @@ DYNidm.penalty.weib.nonproc<-function(beta.start,
                                             
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s

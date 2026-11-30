@@ -392,8 +392,9 @@ if(warmstart==F){
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                          
+                                        validity<-T
+                                        if(DYNres$improved==F){
+                                          validity<-F 
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -461,7 +462,7 @@ if(warmstart==F){
                                           
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                         # betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -514,7 +515,7 @@ if(warmstart==F){
                                           
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s
@@ -1092,8 +1093,9 @@ if(warmstart==F){
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                          
+                                        validity<-T
+                                        if(DYNres$improved==F){
+                                          validity<-F  
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -1160,7 +1162,7 @@ if(warmstart==F){
                                                          penalty.weights=penalty.weights[,id.lambda])
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                         # betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -1214,7 +1216,7 @@ if(warmstart==F){
                                           
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s
@@ -1807,8 +1809,9 @@ if(warmstart==F){
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
-                                          
+                                        validity<-T
+                                        if(DYNres$improved==F){
+                                          validity<-F  
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -1876,7 +1879,7 @@ if(warmstart==F){
                                           
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                          #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -1929,7 +1932,7 @@ if(warmstart==F){
                                           
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s
@@ -2523,8 +2526,9 @@ if(warmstart==F){
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[7:size_V]
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol )| res < fn.value){
-                                          
+                                        validity<-T
+                                        if(DYNres$improved==F){
+                                          validity<-F
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -2591,7 +2595,7 @@ if(warmstart==F){
                                                          penalty.weights=penalty.weights[,id.lambda])
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                          #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -2645,7 +2649,7 @@ if(warmstart==F){
                                           
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s

@@ -89,7 +89,6 @@ if(partialH==F){
                                       bfix<-b[fix0==1]
                                       b<-b[fix0==0]
                                       
-                                      #browser()
                                       output<-DYNderiva(
                                         h=1e-8,
                                         b=b,
@@ -367,6 +366,8 @@ if(partialH==F){
                                       step<-0.5*max(abs(fu/diag(V)))
                                       step<-log(step)
                                       
+                                 
+                                      
                                       DYNres<-DYNsearpas(step=step,
                                                          b=beta,
                                                          res.out.error=res.out.error,
@@ -423,9 +424,9 @@ if(partialH==F){
                                       #browser()
                                       res<-DYNres$fim
                                       betanew<-DYNres$bim[(size_spline+1):size_V]
-                                      
-                                      if((abs(abs(res) - 1e9) / 1e9 < tol) | res < fn.value){
-                                        
+                                      validity<-T
+                                      if(DYNres$improved==F){
+                                        validity<-F
                                         th<-1e-5
                                         step<-log(1.5)
                                         delta<-betanew-c(beta)
@@ -501,7 +502,7 @@ if(partialH==F){
                                         
                                         
                                         betanew<-beta+delta*sears$vw
-                                        betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                        #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                         b<-c(s,betanew)
                                         
                                         
@@ -559,7 +560,7 @@ if(partialH==F){
                                         # save output over iterations 
                                         pbr_compu<-3
                                         break
-                                      }else{validity<-T}
+                                      }
                                       
                                       
                                       # betanew already include s
@@ -1167,9 +1168,9 @@ if(partialH==F){
                                           
                                           res<-DYNres$fim
                                           betanew<-DYNres$bim[(size_spline+1):size_V]
-                                          
-                                          if((abs(abs(res) - 1e9) / 1e9 < tol) | res < fn.value){
-                                            
+                                          validity<-T
+                                          if(DYNres$improved==F){
+                                            validity<-F
                                             th<-1e-5
                                             step<-log(1.5)
                                             delta<-betanew-c(beta)
@@ -1245,7 +1246,7 @@ if(partialH==F){
                                             
                                             
                                             betanew<-beta+delta*sears$vw
-                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                             b<-c(s,betanew)
                                             
                                             
@@ -1304,7 +1305,7 @@ if(partialH==F){
                                             # save output over iterations 
                                             pbr_compu<-3
                                             break
-                                          }else{validity<-T}
+                                          }
                                           
                                           
                                           # betanew already include s
@@ -1901,6 +1902,8 @@ if(partialH==F){
                                         step<-0.5*max(abs(fu/diag(V)))
                                         step<-log(step)
                                         
+                                        browser()
+                                        
                                         DYNres<-DYNsearpas(step=step,
                                                            b=beta,
                                                            res.out.error=res.out.error,
@@ -1955,11 +1958,13 @@ if(partialH==F){
                                                            tol=tol)
                                         
                                         
+                                        
                                         res<-DYNres$fim
                                         betanew<-DYNres$bim[(size_spline+1):size_V]
+                                        validity<-T
                                         
-                                        if((abs(abs(res) - 1e9) / 1e9 < tol   )| res < fn.value){
-                                          
+                                        if(DYNres$improved==F){
+                                          validity<-F
                                           th<-1e-5
                                           step<-log(1.5)
                                           delta<-betanew-c(beta)
@@ -2035,7 +2040,7 @@ if(partialH==F){
                                           
                                           
                                           betanew<-beta+delta*sears$vw
-                                          betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                          #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                           b<-c(s,betanew)
                                           
                                           
@@ -2093,7 +2098,7 @@ if(partialH==F){
                                           # save output over iterations 
                                           pbr_compu<-3
                                           break
-                                        }else{validity<-T}
+                                        }
                                         
                                         
                                         # betanew already include s
@@ -2157,6 +2162,9 @@ if(partialH==F){
                                           # new values for splines:
                                           snew<-s
                                           snew[fix00[1:size_spline]==0]<-output.mla$b
+                                          
+                                          
+                                      
                                           if(nvat01>0){
                                             b01<-betanew[1:nvat01][penalty.factor[1:nvat01]==1]
                                             penalty.01<-penalty.weights[1:nvat01][penalty.factor[1:nvat01]==1]
@@ -2272,6 +2280,7 @@ if(partialH==F){
                                         beta<-betanew
                                         fn.value<-fn.valuenew
                                         
+                                        browser()
                                         # eval.cv beta valid only if validity.param=T
                                         # add ite >1 so that do not stop at first ite ?
                                         if(((eval.cv.beta[ite]+eval.cv.spline[ite])<epsa) & eval.cv.loglik[ite]<epsb & validity==T){
@@ -2724,10 +2733,10 @@ if(partialH==F){
                                             
                                             res<-DYNres$fim
                                             betanew<-DYNres$bim[(size_spline+1):size_V]
-                                            
+                                            validity<-T
                                            
-                                            if((abs(abs(res) - 1e9) / 1e9 < tol) | res < fn.value){
-                                              
+                                            if(DYNres$improved==F){
+                                              validity<-F
                                               th<-1e-5
                                               step<-log(1.5)
                                               delta<-betanew-c(beta)
@@ -2803,7 +2812,7 @@ if(partialH==F){
                                               
                                               
                                               betanew<-beta+delta*sears$vw
-                                              betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                              #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                               b<-c(s,betanew)
                                               
                                               
@@ -2862,8 +2871,7 @@ if(partialH==F){
                                               # save output over iterations 
                                               pbr_compu<-3
                                               break
-                                            }else{validity<-T}
-                                            
+                                            }                  
                                             
                                             # betanew already include s
                                             b<-c(s,betanew)

@@ -703,7 +703,7 @@ threshold.beta<-function(beta,vw,s,nva01Y,nva02Y,nva12Y,npm01,npm02,npm12,fix,v,
                          p01,p02,p12,dimp01,dimp02,dimp12,Ntime,lambda,alpha,
                          penalty.factor,penalty,penalty.weights){
   
-  
+
   # add to do base::which for CRAN check 
   BETA<-beta[fix==0]
   NEW.BETA.all<-beta
@@ -1059,3 +1059,7 @@ threshold.beta<-function(beta,vw,s,nva01Y,nva02Y,nva12Y,npm01,npm02,npm12,fix,v,
   
   return(list(res=res,b=b))
 }
+
+
+
+

@@ -417,7 +417,9 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                       res<-DYNres$fim
                                                                       betanew<-DYNres$bim[7:size_V]
                                                                       
-                                                                      if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
+                                                                      validity<-T
+                                                                      if(DYNres$improved==F){
+                                                                        validity<-F
                                                                         
                                                                         th<-1e-5
                                                                         step<-log(1.5)
@@ -489,7 +491,7 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                         
                                                                         
                                                                         betanew<-beta+delta*sears$vw
-                                                                        betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                                                        #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                                                         b<-c(s,betanew)
                                                                         
                                                                         
@@ -542,7 +544,7 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                         # save output over iterations 
                                                                         pbr_compu<-3
                                                                         break
-                                                                      }else{validity<-T}
+                                                                      }
                                                                       
                                                                       
                                                                       # betanew already include s
@@ -1111,7 +1113,9 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                           res<-DYNres$fim
                                                                           betanew<-DYNres$bim[7:size_V]
                                                                           
-                                                                          if((abs(abs(res) - 1e9) / 1e9 < tol   ) | res < fn.value){
+                                                                          validity<-T
+                                                                          if(DYNres$improved==F){
+                                                                            validity<-F
                                                                             
                                                                             th<-1e-5
                                                                             step<-log(1.5)
@@ -1183,7 +1187,7 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                             
                                                                             
                                                                             betanew<-beta+delta*sears$vw
-                                                                            betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
+                                                                            #betanew<-ifelse(abs(betanew)<=epsa,0,betanew)
                                                                             b<-c(s,betanew)
                                                                             
                                                                             
@@ -1237,7 +1241,7 @@ DYNidm.penalty.weib.nproc.onepenalty<-function(beta.start,
                                                                             # save output over iterations 
                                                                             pbr_compu<-3
                                                                             break
-                                                                          }else{validity<-T}
+                                                                          }
                                                                           
                                                                           
                                                                           # betanew already include s

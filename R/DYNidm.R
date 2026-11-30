@@ -1059,7 +1059,6 @@ DYNidm <- function(formula01,
  
     }
 
-    browser()
 
     ############################# scale explanatory variables #####################
     if(scale.X==T){
@@ -1148,10 +1147,6 @@ DYNidm <- function(formula01,
 ######################### if only RE we go back to classic analysis ############
         if(verifRE==length(assoc)){
           
-          if (!is.logical(scale.Y) || length(scale.Y) != 1L || is.na(scale.Y)) {
-            stop("'scale.Y' must be a single logical value (TRUE or FALSE).",
-                 call. = FALSE)
-          }
           
           out<-DYNidmRE.splines(b=b,
                               clustertype=clustertype,
@@ -1276,11 +1271,7 @@ DYNidm <- function(formula01,
         
         if(verifRE==length(assoc)){
           
-          # if only RE we go back to classic analysis
-          if (!is.logical(scale.Y) || length(scale.Y) != 1L || is.na(scale.Y)) {
-            stop("'scale.Y' must be a single logical value (TRUE or FALSE).",
-                 call. = FALSE)
-          }
+        
           
           out <- DYNidmRE.weib(b=b,
                              fix0=fix0,
